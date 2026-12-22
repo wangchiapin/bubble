@@ -33,7 +33,8 @@ input,select,textarea{font:inherit;color:inherit}
 .btn.small{padding:5px 9px;font-size:13px}
 .btn.danger{color:var(--warn);border-color:var(--warn)}
 .btn[disabled]{opacity:.4;cursor:not-allowed}
-.chip.on{background:var(--ink);color:var(--panel)}
+.chip.on{background:#bfae8c;color:var(--ink);font-weight:700}
+input[type=range],input[type=checkbox]{accent-color:#3a332a}
 .pill{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;background:var(--panel)}
 .pill.live{background:var(--ok);color:#fff;border-color:var(--ok)}
 .code{font-size:20px;font-weight:700;letter-spacing:.2em}
@@ -155,7 +156,7 @@ input[type=text],input[type=number],select{border:1.5px solid var(--line);border
   .wrap .target small{font-size:calc(15*var(--u))}
   .wrap .msg{font-size:calc(18*var(--u))}
   .wrap .lists{grid-template-columns:1fr 1fr}
-  .wrap .lst{height:calc(96*var(--u));overflow:auto;padding:calc(8*var(--u)) calc(10*var(--u))}
+  .wrap .lst{height:calc(72*var(--u));overflow:auto;padding:calc(8*var(--u)) calc(10*var(--u))}
   .wrap .lst h3{font-size:calc(14*var(--u))}
   .wrap .wc{font-size:calc(15*var(--u));padding:calc(3*var(--u)) calc(8*var(--u))}
   .wrap .wc small{font-size:calc(11*var(--u))}
@@ -180,8 +181,15 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LOCAL = /[?&]local=1/.test(location.search);
 const LS_KEY = 'bb_state_v1';
-const DEF = { script: 'tc', ann: 'py', speed: 3, size: 5, cap: 0, mode: 'say', timerSel: 'off', timerCustom: 90, autoTimer: true, dedupe: true, teamN: 0, teamAuto: true, teamNames: ['第1隊','第2隊','第3隊','第4隊','第5隊','第6隊'], enMode: 'all', enN: 1, enGap: 5, enRamp: false, enMin: 2, mute: false, lists: [], cur: '', text: '', ok: false };
-function loadS() { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } }
+const DEF = { script: 'tc', ann: 'py', speed: 3, size: 5, cap: 10, capV: 1, mode: 'say', timerSel: 'off', timerCustom: 90, autoTimer: true, dedupe: true, teamN: 0, teamAuto: true, teamNames: ['第1隊','第2隊','第3隊','第4隊','第5隊','第6隊'], enMode: 'all', enN: 1, enGap: 5, enRamp: false, enMin: 2, mute: false, lists: [], cur: '', text: '', ok: false };
+function loadS() {
+  try {
+    const old = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    const s = Object.assign({}, DEF, old);
+    if (!old.capV) s.cap = DEF.cap;      // 改版一次：同時出現預設 10 個，之後照老師自己選的
+    return s;
+  } catch (e) { return Object.assign({}, DEF); }
+}
 let S = loadS();
 function saveS() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} }
 let toastT = null;
@@ -194,7 +202,7 @@ const T = {
   pwAsk: ['輸入老師密碼', '输入老师密码'], enter: ['進入', '进入'], remember: ['記住這台裝置', '记住这台装置'], pwBad: ['密碼不對', '密码不对'],
   roomNo: ['4 位數', '4 位数'], join: ['加入', '加入'],
   badRoom: ['找不到這個房間，請問老師房號', '找不到这个房间，请问老师房号'], expired: ['房間已結束', '房间已结束'], connFail: ['連線失敗，請再試一次', '连线失败，请再试一次'], connecting: ['連線中…', '连线中…'],
-  standalone: ['單機模式', '单机模式'], openRoom: ['開啟連線', '开启连线'], endRoom: ['結束連線', '结束连线'], roomLabel: ['房號', '房号'],
+  openRoom: ['開啟連線', '开启连线'], endRoom: ['結束連線', '结束连线'], roomLabel: ['房號', '房号'],
   copyLink: ['複製學生連結', '复制学生连结'], copied: ['已複製', '已复制'], live: ['連線中', '连线中'], creating: ['建立中…', '建立中…'],
   leave: ['離開', '离开'], settings: ['設定', '设定'],
   m_say: ['學生念・老師戳', '学生念・老师戳'], m_hear: ['老師念・學生戳', '老师念・学生戳'], m_match: ['配對', '配对'],
@@ -828,8 +836,8 @@ function renderBar() {
   if (room) {
     const url = location.origin + location.pathname + '?room=' + room.code + (LOCAL ? '&local=1' : '');
     r = '<span class="pill live">' + t('live') + '</span><span class="note">' + t('roomLabel') + '</span><span class="code">' + room.code + '</span>' +
-      '<button class="btn small" data-a="copylink" data-url="' + esc(url) + '">' + t('copyLink') + '</button><button class="btn small danger" data-a="endroom">' + t('endRoom') + '</button>';
-  } else r = '<span class="pill">' + t('standalone') + '</span>' + (roomBusy ? '<span class="note">' + t('creating') + '</span>' : '') + '<button class="btn small primary" data-a="openroom"' + (roomBusy ? ' disabled' : '') + '>' + t('openRoom') + '</button>';
+      '<button class="btn" data-a="copylink" data-url="' + esc(url) + '">' + t('copyLink') + '</button><button class="btn danger" data-a="endroom">' + t('endRoom') + '</button>';
+  } else r = (roomBusy ? '<span class="note">' + t('creating') + '</span>' : '') + '<button class="btn" data-a="openroom"' + (roomBusy ? ' disabled' : '') + '>' + t('openRoom') + '</button>';
   el.innerHTML = '<span class="brand">' + t('title') + '</span>' + r + '<button class="chip' + (panelOpen ? ' on' : '') + '" data-a="panel">' + t('settings') + '</button>' +
     '<span class="seg">' + [['tc', t('tc')], ['sc', t('sc')]].map(([v, l]) => '<button class="chip' + (S.script === v ? ' on' : '') + '" data-a="script" data-v="' + v + '">' + l + '</button>').join('') + '</span>' +
     '<button class="chip" data-a="logout">' + t('logout') + '</button>';
