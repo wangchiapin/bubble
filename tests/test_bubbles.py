@@ -162,6 +162,11 @@ with sync_playwright() as pw:
     if t.is_hidden('#panel'): t.click('[data-a=panel]')
     t.fill('#wordsIn', '一 二 三'); t.fill('#listName', '數字'); t.click('[data-a=listsave]')
     check('儲存清單', t.evaluate("window.__bb.S.lists.length") == 1)
+    t.reload(); teacher_login(t); t.click('[data-a=panel]') if t.is_hidden('#panel') else None
+    check('重新打開網頁：選中清單的字詞有帶出來', t.input_value('#wordsIn') == '一 二 三', t.input_value('#wordsIn'))
+    t.fill('#wordsIn', '  '); t.click('[data-a=listsave]')
+    check('字詞框空白不會蓋掉清單', t.evaluate("window.__bb.S.lists[0].text") == '一 二 三')
+    apply_words(t, '你好 謝謝 老師')
     t.select_option('#listSel', ''); t.fill('#wordsIn', 'x'); t.select_option('#listSel', index=1)
     check('載入清單', t.input_value('#wordsIn') == '一 二 三')
     t.once('dialog', lambda d: d.accept()); t.click('[data-a=listdel]')

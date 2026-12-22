@@ -76,7 +76,7 @@ input[type=text],input[type=number],select{border:1.5px solid var(--line);border
 .chip.team b{margin-left:4px}
 .wc.click{cursor:pointer}
 .wc.click:hover{border-color:var(--line)}
-#panel{position:absolute;right:12px;width:min(420px,calc(100% - 24px));max-height:72vh;overflow:auto;z-index:15;box-shadow:0 8px 24px rgba(31,29,26,.25);margin:0}
+#panel{position:absolute;right:12px;width:min(420px,calc(100% - 24px));max-height:72vh;overflow:auto;z-index:15;background:#d5cab3;border-width:2.5px;box-shadow:0 12px 40px rgba(31,29,26,.45);margin:0}
 .phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .phead b{font-size:15px;letter-spacing:.05em}
 .target{display:flex;align-items:baseline;gap:10px;justify-content:center;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 12px;margin-bottom:8px}
@@ -195,7 +195,7 @@ const T = {
   apply: ['套用字詞', '套用字词'],
   help: ['中文用空白分開；西文、英文用逗號或換行分開；配對用等號，例如 你好=hola。', '中文用空白分开；西文、英文用逗号或换行分开；配对用等号，例如 你好=hola。'],
   lists: ['課堂清單', '课堂清单'], newList: ['（新清單）', '（新清单）'], saveList: ['儲存清單', '储存清单'], delList: ['刪除清單', '删除清单'], listName: ['清單名稱', '清单名称'],
-  saved: ['已儲存', '已储存'], deleted: ['已刪除', '已删除'], delConfirm: ['刪除這份清單？', '删除这份清单？'],
+  emptySave: ['字詞框是空的，沒有儲存', '字词框是空的，没有储存'], saved: ['已儲存', '已储存'], deleted: ['已刪除', '已删除'], delConfirm: ['刪除這份清單？', '删除这份清单？'],
   ann: ['標示', '标示'], py: ['拼音', '拼音'], zy: ['注音', '注音'], none: ['不標示', '不标示'], script: ['字形', '字形'], tc: ['繁體', '繁体'], sc: ['簡體', '简体'],
   timer: ['計時器', '计时器'], tOff: ['不計時', '不计时'], t30: ['30 秒', '30 秒'], t60: ['1 分鐘', '1 分钟'], t180: ['3 分鐘', '3 分钟'], t300: ['5 分鐘', '5 分钟'], tCustom: ['自訂', '自订'], tUp: ['碼表', '码表'],
   secs: ['秒', '秒'], tStart: ['開始', '开始'], tPause: ['暫停', '暂停'], tResume: ['繼續', '继续'], tReset: ['歸零', '归零'],
@@ -875,6 +875,9 @@ function buildPanel() {
   $('#teamN').value = S.teamN; $('#teamAuto').checked = !!S.teamAuto; $('#dedupeChk').checked = !!S.dedupe; fillTeamNames();
   $('#capSel').value = D.set.cap; $('#muteChk').checked = !S.mute; $('#autoT').checked = !!S.autoTimer; $('#custSec').value = S.timerCustom;
   fillListSel();
+  /* 打開網頁時，把選中清單的字詞帶回字詞框 */
+  const cur = S.lists.find((x) => x.id === S.cur);
+  $('#wordsIn').value = cur ? cur.text : (S.text || '');
 }
 function fillTeamNames() {
   const w = $('#teamNames'); if (!w) return;
@@ -1112,7 +1115,9 @@ document.addEventListener('click', async (e) => {
     case 'delword': { D.words = D.words.filter((w) => w.id !== el.dataset.id); D.rd.order = D.rd.order.filter((id) => id !== el.dataset.id); push(['words', 'rd']); renderAll(); break; }
     case 'listsave': {
       const name = (($('#listName') || {}).value || '').trim() || (T.newList[0].replace(/[（）]/g, ''));
-      const txt = ($('#wordsIn') || {}).value || ''; S.text = txt;
+      const txt = ($('#wordsIn') || {}).value || '';
+      if (!txt.trim()) { toast(t('emptySave')); break; }
+      S.text = txt;
       let l = S.lists.find((x) => x.id === S.cur);
       if (l) { l.name = name; l.text = txt; } else { l = { id: 'l' + Date.now(), name, text: txt }; S.lists.push(l); S.cur = l.id; }
       fillListSel(); cloudSave(); toast(t('saved')); break;
