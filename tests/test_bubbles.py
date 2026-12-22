@@ -23,7 +23,6 @@ def route(ctx):
 
 CAPKEEP=[False]
 def teacher_login(p):
-    if p.locator('[data-a=teacher]').count(): p.click('[data-a=teacher]')
     p.wait_for_selector('#field, #loginBtn')
     if p.locator('#loginBtn').count():
         p.click('#loginBtn')
@@ -46,18 +45,20 @@ with sync_playwright() as pw:
     errs = []
     t = ctx.new_page(); t.on('pageerror', lambda e: errs.append(str(e)))
     t.goto(BASE + '?local=1')
-    check('首頁有老師與加入', t.is_visible('[data-a=teacher]') and t.is_visible('#joinIn'))
-    # 首頁簡體切換 + 台灣用字
-    t.click('[data-a=lang]'); check('首頁切簡體', '我是老师' in t.inner_text('body')); t.click('[data-a=lang]')
-    check('首頁切回繁體', '我是老師' in t.inner_text('body'))
+    t.wait_for_selector('#loginBtn')
+    check('沒登入：直接顯示登入頁（沒有身分選擇頁）', t.is_visible('#joinIn') and not t.locator('[data-a=teacher]').count())
+    # 登入頁簡體切換
+    t.click('[data-a=lang]'); check('登入頁切簡體', '学生输入房号' in t.inner_text('body')); t.click('[data-a=lang]')
+    check('登入頁切回繁體', '學生輸入房號' in t.inner_text('body'))
     # 登入畫面（本機模擬 Google 登入）
-    d = ctx.new_page(); d.goto(BASE + '?local=1&deny=1'); d.click('[data-a=teacher]'); d.wait_for_selector('#loginBtn'); d.click('#loginBtn'); d.wait_for_timeout(300)
+    d = ctx.new_page(); d.goto(BASE + '?local=1&deny=1'); d.wait_for_selector('#loginBtn'); d.click('#loginBtn'); d.wait_for_timeout(300)
     check('非授權帳號被擋並顯示訊息', '不是授權' in d.inner_text('#pwErr') and not d.locator('#field').count())
     d.close()
-    t.click('[data-a=teacher]'); t.wait_for_selector('#loginBtn')
     check('老師入口顯示 Google 登入', '請用老師的 Google' in t.inner_text('body'))
     teacher_login(t)
     check('進入老師後台', t.is_visible('#ctl'))
+    t.reload(); t.wait_for_selector('#field')
+    check('登入過：打開網址直接進後台', t.is_visible('#ctl') and not t.locator('[data-a=home]').count())
     # 解析
     r = t.evaluate("window.__bb.parseWords('你好 謝謝 老師\\npor favor, hola, gracias\\n你好=hola')")
     check('解析：中文空白、西文逗號、配對', len(r) == 7 and r[6]['tr'] == ['hola'] and r[3]['k'] == 'lat', r)
@@ -237,7 +238,7 @@ with sync_playwright() as pw:
     hang = br.new_context(viewport={'width': 400, 'height': 800})
     held = []
     hang.route('**/gstatic.com/**', lambda r: held.append(r))
-    hp = hang.new_page(); hp.goto(BASE + '?tmo=1500'); hp.click('[data-a=teacher]'); hp.wait_for_selector('#loginBtn', timeout=6000)
+    hp = hang.new_page(); hp.goto(BASE + '?tmo=1500'); hp.wait_for_selector('#loginBtn', timeout=6000)
     check('Firebase 連線卡住：逾時後出現登入畫面與提示', '連線失敗' in hp.inner_text('#pwErr'), hp.inner_text('#pwErr'))
     hang.close()
     # ===== 雲端清單、去重複、回到泡泡區、團隊計分、輸出圖片 =====
@@ -283,8 +284,8 @@ with sync_playwright() as pw:
     t.click('[data-a=closeov]')
     t.select_option('#teamN', '0') if False else None
     # 登出
-    t.once('dialog', lambda d: d.accept()); t.click('[data-a=logout]'); t.wait_for_selector('[data-a=teacher]')
-    check('登出回首頁並清除登入', t.evaluate("localStorage.getItem('bb_local_login')") is None)
+    t.once('dialog', lambda d: d.accept()); t.click('[data-a=logout]'); t.wait_for_selector('#loginBtn')
+    check('登出回登入頁並清除登入', t.evaluate("localStorage.getItem('bb_local_login')") is None)
     teacher_login(t)
     check('整體無 JS 錯誤(老師)', not errs, errs)
 
@@ -360,7 +361,8 @@ with sync_playwright() as pw:
     # 學生靜音、離開
     if s.locator('[data-a=closeov]').count(): s.click('[data-a=closeov]')
     s.click('#bMute'); check('學生靜音', s.evaluate('window.__bb.S.mute') is True)
-    s.click('[data-a=leave]'); check('學生離開回首頁', s.is_visible('[data-a=teacher]'))
+    s.evaluate("localStorage.removeItem('bb_local_login')")
+    s.click('[data-a=leave]'); s.wait_for_selector('#loginBtn'); check('學生離開回登入頁', s.is_visible('#joinIn'))
     # 學生輸入房號加入
     s.fill('#joinIn', code); s.click('[data-a=join]'); s.wait_for_selector('#field'); check('輸入房號加入', s.is_visible('.pill.live'))
     s.evaluate("document.querySelector('#overlay').innerHTML=''"); s.click('[data-a=leave]'); s.fill('#joinIn', 'ab'); s.click('[data-a=join]'); check('房號格式錯誤', '找不到' in s.inner_text('#joinErr'))

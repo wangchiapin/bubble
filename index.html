@@ -44,9 +44,9 @@ input,select,textarea{font:inherit;color:inherit}
 .home h1{font-size:34px;letter-spacing:.1em;margin:0 0 4px}
 .home p{color:var(--mute);margin:0 0 26px}
 .home .btn{display:block;width:100%;padding:16px;font-size:18px;margin-bottom:12px}
-.join{display:flex;gap:8px;margin-top:6px}
-.home .join .btn{display:block;width:auto;flex:none;margin:0;padding:10px 26px}
-.join input,.pwin{flex:1 1 auto;width:100%;font-size:24px;letter-spacing:.25em;text-align:center;border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;padding:10px;min-width:0}
+.stu{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:36px}
+.home .stu .btn{display:inline-block;width:auto;margin:0;padding:6px 14px;font-size:14px}
+.stu input{width:96px;text-align:center;border:1.5px solid var(--line);border-radius:6px;background:#fffdf7;padding:5px 8px;font-size:15px}
 .err{color:var(--warn);min-height:22px;margin-top:8px;font-size:14px}
 /* 控制列 */
 .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
@@ -145,13 +145,13 @@ function toast(msg, ms = 2600) { const el = $('#toast'); el.textContent = msg; e
 /* ================= 文字（繁／簡，簡體也用台灣用字） ================= */
 const T = {
   title: ['泡泡字詞', '泡泡字词'], sub: ['Burbujas de palabras', 'Burbujas de palabras'],
-  iTeacher: ['我是老師', '我是老师'], iStudent: ['我是學生', '我是学生'],
+  stuJoin: ['學生輸入房號', '学生输入房号'],
   pwAsk: ['輸入老師密碼', '输入老师密码'], enter: ['進入', '进入'], remember: ['記住這台裝置', '记住这台装置'], pwBad: ['密碼不對', '密码不对'],
-  roomNo: ['輸入 4 位數房號', '输入 4 位数房号'], join: ['加入', '加入'],
+  roomNo: ['4 位數', '4 位数'], join: ['加入', '加入'],
   badRoom: ['找不到這個房間，請問老師房號', '找不到这个房间，请问老师房号'], expired: ['房間已結束', '房间已结束'], connFail: ['連線失敗，請再試一次', '连线失败，请再试一次'], connecting: ['連線中…', '连线中…'],
   standalone: ['單機模式', '单机模式'], openRoom: ['開啟連線', '开启连线'], endRoom: ['結束連線', '结束连线'], roomLabel: ['房號', '房号'],
   copyLink: ['複製學生連結', '复制学生连结'], copied: ['已複製', '已复制'], live: ['連線中', '连线中'], creating: ['建立中…', '建立中…'],
-  back: ['返回', '返回'], leave: ['離開', '离开'], settings: ['設定', '设定'],
+  leave: ['離開', '离开'], settings: ['設定', '设定'],
   m_say: ['模式1 學生唸', '模式1 学生念'], m_hear: ['模式2 老師唸', '模式2 老师念'], m_match: ['配對', '配对'],
   start: ['開始本輪', '开始本轮'], endRound: ['結束本輪', '结束本轮'], undo: ['復原', '复原'], freeze: ['暫停移動', '暂停移动'], unfreeze: ['繼續移動', '继续移动'],
   speed: ['速度', '速度'], size: ['大小', '大小'], cap: ['同時出現', '同时出现'], capAll: ['全部', '全部'],
@@ -300,7 +300,7 @@ const LocalSync = {
 const Sync = LOCAL ? LocalSync : FireSync;
 
 /* ================= 狀態 ================= */
-let role = null;                 // null 首頁 | 'pw' | 'teacher' | 'student'
+let role = 'boot';               // 'boot' 確認登入中 | 'pw' 登入頁 | 'teacher' | 'student'
 let D = null;                    // 目前的房間資料（老師是正本，學生是從雲端抄來的）
 let room = null;                 // 老師：{code}
 let roomBusy = false;
@@ -710,7 +710,7 @@ async function joinRoom(code) {
     }, () => { sErr = t('connFail'); renderRoot(); });
   } catch (e) { sErr = t('connFail'); renderRoot(); }
 }
-function leaveStudent() { if (sUnsub) { try { sUnsub(); } catch (e) {} sUnsub = null; } D = null; sCode = null; sErr = ''; role = null; window.__skewSet = false; skew = 0; renderRoot(); }
+function leaveStudent() { if (sUnsub) { try { sUnsub(); } catch (e) {} sUnsub = null; } D = null; sCode = null; sErr = ''; role = null; window.__skewSet = false; skew = 0; goStart(); }
 function popStudent(id, el) {
   if (!D || D.rd.st !== 'run') return;
   const mode = D.set.mode; if (mode === 'say') return;
@@ -727,22 +727,28 @@ function popStudent(id, el) {
 /* ================= 畫面：骨架 ================= */
 const app = $('#app');
 function renderRoot() {
-  if (role === null) return renderHome();
+  if (role === 'boot') return renderBoot();
   if (role === 'pw') return renderPw();
   if (role === 'teacher') return renderTeacher();
   if (role === 'student') return renderStudent();
 }
 function langBtn() { return '<button class="chip" data-a="lang">' + (S.script === 'sc' ? '繁' : '简') + '</button>'; }
-function renderHome() {
-  document.title = '泡泡字詞 · Burbujas de palabras';
-  app.innerHTML = '<div class="wrap"><div class="top"><span class="brand"></span>' + langBtn() + '</div><div class="home"><h1>' + t('title') + '</h1><p>' + T.sub[0] + '</p>' +
-    '<button class="btn primary" data-a="teacher">' + t('iTeacher') + '</button>' +
-    '<div class="join"><input id="joinIn" inputmode="numeric" maxlength="4" placeholder="' + esc(t('roomNo')) + '" autocomplete="off"><button class="btn primary" data-a="join">' + t('join') + '</button></div>' +
-    '<div class="err" id="joinErr">' + esc(sErr) + '</div></div></div>';
+function renderBoot() {
+  app.innerHTML = '<div class="wrap"><div class="home"><h1>' + t('title') + '</h1><p>' + t('checking') + '</p></div></div>';
+}
+/* 打開網址（不是學生連結）：已登入直接進老師畫面，沒登入就顯示登入頁 */
+async function goStart() {
+  role = 'boot'; renderRoot();
+  const ok = await ownerCheck();
+  if (role !== 'boot') return;
+  if (ok) await enterTeacher(); else { role = 'pw'; renderRoot(); }
 }
 function renderPw() {
-  app.innerHTML = '<div class="wrap"><div class="top"><span class="brand">' + t('title') + '</span>' + langBtn() + '<button class="chip" data-a="home">' + t('back') + '</button></div>' +
-    '<div class="home" style="margin-top:6vh"><p>' + t('loginAsk') + '</p><button class="btn primary" data-a="login" id="loginBtn">' + t('loginBtn') + '</button><div class="err" id="pwErr">' + (ownerCheck.err === 'permission-denied' ? esc(t('notOwner')) : ownerCheck.err ? esc(t('connFail')) + '（' + esc(ownerCheck.err) + '）' : '') + '</div></div></div>';
+  document.title = '泡泡字詞 · Burbujas de palabras';
+  app.innerHTML = '<div class="wrap"><div class="top"><span class="brand"></span>' + langBtn() + '</div>' +
+    '<div class="home" style="margin-top:6vh"><h1>' + t('title') + '</h1><p>' + T.sub[0] + '</p><p>' + t('loginAsk') + '</p><button class="btn primary" data-a="login" id="loginBtn">' + t('loginBtn') + '</button><div class="err" id="pwErr">' + (ownerCheck.err === 'permission-denied' ? esc(t('notOwner')) : ownerCheck.err ? esc(t('connFail')) + '（' + esc(ownerCheck.err) + '）' : '') + '</div>' +
+    '<div class="stu"><span class="note">' + t('stuJoin') + '</span><input id="joinIn" inputmode="numeric" maxlength="4" placeholder="' + esc(t('roomNo')) + '" autocomplete="off"><button class="btn small" data-a="join">' + t('join') + '</button></div>' +
+    '<div class="err" id="joinErr">' + esc(sErr) + '</div></div></div>';
 }
 function tabBtns(key, list, sel) { return '<span class="seg">' + list.map(([v, label]) => '<button class="chip" data-a="' + key + '" data-v="' + v + '" data-on="' + key + ':' + v + '">' + label + '</button>').join('') + '</span>'; }
 function renderTeacher() {
@@ -790,7 +796,7 @@ function renderBar() {
   } else r = '<span class="pill">' + t('standalone') + '</span>' + (roomBusy ? '<span class="note">' + t('creating') + '</span>' : '') + '<button class="btn small primary" data-a="openroom"' + (roomBusy ? ' disabled' : '') + '>' + t('openRoom') + '</button>';
   el.innerHTML = '<span class="brand">' + t('title') + '</span>' + r + '<button class="chip' + (panelOpen ? ' on' : '') + '" data-a="panel">' + t('settings') + '</button>' +
     '<span class="seg">' + [['tc', t('tc')], ['sc', t('sc')]].map(([v, l]) => '<button class="chip' + (S.script === v ? ' on' : '') + '" data-a="script" data-v="' + v + '">' + l + '</button>').join('') + '</span>' +
-    '<button class="chip" data-a="home">' + t('back') + '</button><button class="chip" data-a="logout">' + t('logout') + '</button>';
+    '<button class="chip" data-a="logout">' + t('logout') + '</button>';
 }
 function updateCtl() {
   if (role !== 'teacher') return;
@@ -1047,15 +1053,13 @@ document.addEventListener('click', async (e) => {
   const a = el.dataset.a, v = el.dataset.v;
   switch (a) {
     case 'lang': S.script = S.script === 'sc' ? 'tc' : 'sc'; saveS(); renderRoot(); break;
-    case 'teacher': { toast(t('checking'), 1500); if (await ownerCheck()) await enterTeacher(); else { role = 'pw'; renderRoot(); } break; }
     case 'login': {
       el.disabled = true; const msg = await ownerLogin(); el.disabled = false;
       if (msg) { const e2 = $('#pwErr'); if (e2) e2.textContent = msg; } else await enterTeacher();
       break;
     }
-    case 'logout': { if (room && !confirm(t('endRoom') + '？')) break; await endRoom(); await ownerLogout(); role = null; renderRoot(); break; }
+    case 'logout': { if (room && !confirm(t('endRoom') + '？')) break; await endRoom(); await ownerLogout(); role = 'pw'; sErr = ''; renderRoot(); break; }
     case 'join': { const c = (($('#joinIn') || {}).value || '').trim(); if (!/^\d{4}$/.test(c)) { $('#joinErr').textContent = t('badRoom'); break; } joinRoom(c); break; }
-    case 'home': if (role === 'teacher') { if (room && !confirm(t('endRoom') + '？')) break; await endRoom(); } role = null; sErr = ''; renderRoot(); break;
     case 'leave': leaveStudent(); break;
     case 'openroom': openRoom(); break;
     case 'endroom': endRoom(); break;
@@ -1130,7 +1134,7 @@ window.__bb = {
 loadOpenCC();
 if (!LOCAL) fbBase().catch(() => {});      // 先載入登入需要的東西，按登入時彈出視窗才不會被擋
 requestAnimationFrame(frame);
-{ const m = location.search.match(/[?&]room=(\d{4})/); if (m) joinRoom(m[1]); else renderRoot(); }
+{ const m = location.search.match(/[?&]room=(\d{4})/); if (m) joinRoom(m[1]); else goStart(); }
 </script>
 </body>
 </html>
