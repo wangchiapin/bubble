@@ -122,6 +122,41 @@ input[type=text],input[type=number],select{border:1.5px solid var(--line);border
 .ovc .nums{display:flex;gap:18px;font-size:16px;margin-bottom:10px}
 .ovc .nums b{font-size:26px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 16px;border-radius:8px;font-size:14px;z-index:30;max-width:90vw;text-align:center}
+/* 電腦螢幕：填滿整個畫面、不用捲動，字和按鈕跟著螢幕放大（手機維持原樣） */
+@media (min-width:900px) and (min-height:520px){
+  :root{--u:clamp(1px,min(.085vw,.165vh),1.7px)}
+  .wrap.teacher,.wrap.student{max-width:none;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:calc(10*var(--u)) calc(16*var(--u)) calc(12*var(--u))}
+  .wrap.teacher>*,.wrap.student>*{flex:none}
+  .wrap.teacher>#field,.wrap.student>#field{flex:1 1 0;height:auto;min-height:0}
+  .wrap .brand{font-size:calc(18*var(--u))}
+  .wrap .chip,.wrap .btn,.ovc .btn{font-size:calc(14*var(--u));padding:calc(7*var(--u)) calc(12*var(--u))}
+  .wrap .btn.small,.ovc .btn.small{font-size:calc(13*var(--u));padding:calc(5*var(--u)) calc(9*var(--u))}
+  .wrap .pill{font-size:calc(13*var(--u));padding:calc(3*var(--u)) calc(10*var(--u))}
+  .wrap .code{font-size:calc(20*var(--u))}
+  .wrap .note,.wrap .ctl .sl{font-size:calc(13*var(--u))}
+  .wrap .ctl input[type=range]{width:calc(110*var(--u))}
+  .wrap input[type=text],.wrap input[type=number],.wrap select{font-size:calc(14*var(--u));padding:calc(6*var(--u)) calc(8*var(--u))}
+  .wrap textarea{font-size:calc(15*var(--u));min-height:calc(96*var(--u))}
+  .wrap .sec h2,.wrap .phead b{font-size:calc(15*var(--u))}
+  .wrap .pytab{font-size:calc(14*var(--u))}
+  .wrap #panel{width:min(calc(420*var(--u)),calc(100% - 24px))}
+  .wrap .tmtxt{font-size:calc(30*var(--u));min-width:calc(100*var(--u))}
+  .wrap .target .big{font-size:calc(30*var(--u))}
+  .wrap .target small{font-size:calc(15*var(--u))}
+  .wrap .msg{font-size:calc(18*var(--u))}
+  .wrap .lists{grid-template-columns:1fr 1fr}
+  .wrap .lst{height:calc(96*var(--u));overflow:auto;padding:calc(8*var(--u)) calc(10*var(--u))}
+  .wrap .lst h3{font-size:calc(14*var(--u))}
+  .wrap .wc{font-size:calc(15*var(--u));padding:calc(3*var(--u)) calc(8*var(--u))}
+  .wrap .wc small{font-size:calc(11*var(--u))}
+  .ovc{max-width:calc(520*var(--u))}
+  .ovc h2{font-size:calc(20*var(--u))}
+  .ovc .nums{font-size:calc(16*var(--u))}
+  .ovc .nums b{font-size:calc(26*var(--u))}
+  .ovc .wc{font-size:calc(15*var(--u))}
+  .ovc .wc small{font-size:calc(11*var(--u))}
+  .toast{font-size:calc(14*var(--u))}
+}
 </style>
 </head>
 <body>

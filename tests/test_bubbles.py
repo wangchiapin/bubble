@@ -366,6 +366,20 @@ with sync_playwright() as pw:
     # 學生輸入房號加入
     s.fill('#joinIn', code); s.click('[data-a=join]'); s.wait_for_selector('#field'); check('輸入房號加入', s.is_visible('.pill.live'))
     s.evaluate("document.querySelector('#overlay').innerHTML=''"); s.click('[data-a=leave]'); s.fill('#joinIn', 'ab'); s.click('[data-a=join]'); check('房號格式錯誤', '找不到' in s.inner_text('#joinErr'))
+    # 電腦版面：不用捲動、填滿畫面
+    for vw, vh in ((1280, 600), (1536, 790), (1920, 950), (900, 520)):
+        c = br.new_context(viewport={'width': vw, 'height': vh}); route(c)
+        v = c.new_page(); v.goto(BASE + '?local=1'); teacher_login(v)
+        apply_words(v, ' '.join(f'詞{i}' for i in '一二三四五六七八九十') + ' 你好 謝謝 老師 學生 朋友 蘋果 香蕉 西瓜 電腦 手機')
+        if v.is_hidden('#panel'): v.click('[data-a=panel]')
+        v.select_option('#teamN', '6'); v.click('[data-a=tsel][data-v=d60]'); v.click('#panel [data-a=panel]')
+        v.click('[data-a=mode][data-v=match]'); v.click('[data-a=mode][data-v=say]')
+        v.click('[data-a=start]'); v.wait_for_selector('.bub')
+        for i in ids(v)[:14]: pop_by_id(v, i)
+        v.wait_for_timeout(600)
+        m = v.evaluate("(()=>{const d=document.documentElement,r=e=>document.querySelector(e).getBoundingClientRect();return {sh:d.scrollHeight,sw:d.scrollWidth,fh:r('#field').height,fw:r('#field').width,lb:r('#lists').bottom}})()")
+        check(f'{vw}x{vh} 不用捲動、泡泡區填滿寬度', m['sh'] <= vh and m['sw'] <= vw and m['lb'] <= vh and m['fw'] > vw * .95 and m['fh'] > vh * .25, m)
+        c.close()
     # 單機（不開連線）能玩
     check('整體無 JS 錯誤(全部)', not errs, errs)
     br.close()
