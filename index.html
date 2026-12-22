@@ -120,7 +120,12 @@ input[type=text],input[type=number],select{border:1.5px solid var(--line);border
 @keyframes ring{from{transform:scale(1);opacity:.8}to{transform:scale(1.7);opacity:0}}
 /* 清單 */
 .lists{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:620px){.lists{grid-template-columns:1fr}}
+.lists.three{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:620px){.lists,.lists.three{grid-template-columns:1fr}}
+.lst.add h3{color:var(--ink)}
+.wc .x{border:0;background:none;cursor:pointer;color:var(--mute);font:inherit;padding:0 0 0 6px}
+.keep{border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.keep select,.keep input[type=text]{font:inherit;padding:5px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--panel)}
 .lst{border:1.5px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 10px;min-height:64px}
 .lst h3{margin:0 0 6px;font-size:14px;letter-spacing:.05em}
 .lst.ok h3{color:var(--ok)}.lst.rv h3{color:var(--warn)}
@@ -156,7 +161,9 @@ input[type=text],input[type=number],select{border:1.5px solid var(--line);border
   .wrap .target small{font-size:calc(15*var(--u))}
   .wrap .msg{font-size:calc(18*var(--u))}
   .wrap .lists{grid-template-columns:1fr 1fr}
-  .wrap .lst{height:calc(72*var(--u));overflow:auto;padding:calc(8*var(--u)) calc(10*var(--u))}
+  .wrap .lists.three{grid-template-columns:1fr 1fr 1fr}
+  .wrap .lst{height:calc(98*var(--u));overflow:auto;padding:calc(8*var(--u)) calc(10*var(--u))}
+  .wrap .ovc .lst{height:auto;max-height:calc(150*var(--u))}
   .wrap .lst h3{font-size:calc(14*var(--u))}
   .wrap .wc{font-size:calc(15*var(--u));padding:calc(3*var(--u)) calc(8*var(--u))}
   .wrap .wc small{font-size:calc(11*var(--u))}
@@ -181,7 +188,7 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LOCAL = /[?&]local=1/.test(location.search);
 const LS_KEY = 'bb_state_v1';
-const DEF = { script: 'tc', ann: 'py', speed: 3, size: 5, cap: 10, capV: 1, mode: 'say', timerSel: 'off', timerCustom: 90, autoTimer: true, dedupe: true, teamN: 0, teamAuto: true, teamNames: ['第1隊','第2隊','第3隊','第4隊','第5隊','第6隊'], enMode: 'all', enN: 1, enGap: 5, enRamp: false, enMin: 2, mute: false, lists: [], cur: '', text: '', ok: false };
+const DEF = { script: 'tc', ann: 'py', speed: 3, size: 5, cap: 10, capV: 1, added: [], mode: 'say', timerSel: 'off', timerCustom: 90, autoTimer: true, dedupe: true, teamN: 0, teamAuto: true, teamNames: ['第1隊','第2隊','第3隊','第4隊','第5隊','第6隊'], enMode: 'all', enN: 1, enGap: 5, enRamp: false, enMin: 2, mute: false, lists: [], cur: '', text: '', ok: false };
 function loadS() {
   try {
     const old = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
@@ -229,6 +236,8 @@ const T = {
   teams: ['區分', '区分'], teamsUnit: ['計分', '计分'], teamOff: ['不分隊', '不分队'], teamN: ['隊', '队'], teamAuto: ['每戳破一個換下一隊', '每戳破一个换下一队'], winner: ['優勝', '优胜'], tie: ['平手', '平手'], pts: ['分', '分'],
   saveImg: ['存成圖片', '存成图片'], imgTitle: ['複習清單 · Lista de repaso', '复习清单 · Lista de repaso'],
   entry: ['泡泡進入方式', '泡泡进入方式'], enAll: ['全部一次', '全部一次'], enBatch: ['分批進來', '分批进来'], enN: ['每次', '每次'], enNUnit: ['個', '个'], enGap: ['每隔', '每隔'], enRamp: ['逐漸加快', '逐渐加快'], enMin: ['最短', '最短'], pclose: ['收合', '收合'],
+  addedList: ['新增字詞', '新增字词'], addedHint: ['上課臨時打的字會列在這裡', '上课临时打的字会列在这里'], clearAll: ['清空', '清空'], clearAsk: ['清空新增字詞？（泡泡不受影響）', '清空新增字词？（泡泡不受影响）'],
+  keepAsk: ['把新增的字詞存起來？', '把新增的字词存起来？'], keepNew: ['＋ 新增清單', '＋ 新增清单'], keepAll: ['包含本輪全部的字詞', '包含本轮全部的字词'], keepBtn: ['存進清單', '存进清单'], needName: ['請輸入清單名稱', '请输入清单名称'],
   applied: ['已套用', '已套用'], added: ['已加入', '已加入'], modeStudent1: ['請唸出泡泡裡的字詞', '请念出泡泡里的字词'],
 };
 let uiSC = () => S.script === 'sc';
@@ -597,6 +606,8 @@ async function quickAdd(text) {
   if (!fresh.length) return;
   const ws = fresh.map((it) => mkWord(it, born));
   D.words = D.words.concat(ws);
+  const had = new Set(S.added.map(keyItem));
+  S.added = S.added.concat(ws.map((w) => ({ main: w.tc, k: w.k, tr: w.tr })).filter((it) => !had.has(keyItem(it)) && had.add(keyItem(it)))); saveS();
   if (D.rd.st === 'run') {
     const ok = ws.filter((w) => D.set.mode !== 'match' || (w.tr && w.tr.length));
     if (D.set.mode === 'match' && !ok.length) toast(t('needPair'));
@@ -941,6 +952,43 @@ function renderTarget() {
   el.innerHTML = '<div class="target"><span class="note">' + t('findThis') + '</span><span class="big">' + esc(SC() ? w.sc : w.tc) + '</span>' + (a ? '<small>' + esc(a) + '</small>' : '') + '</div>';
 }
 function chip(w, click) { if (!w) return ''; const a = w.k === 'zh' ? (D.set.ann === 'py' ? w.py : D.set.ann === 'zy' ? w.zy : '') : ''; return '<span class="wc' + (click ? ' click' : '') + '"' + (click ? ' data-a="repop" data-id="' + w.id + '"' : '') + '>' + (a ? '<small>' + esc(a) + '</small>' : '') + esc(SC() ? w.sc : w.tc) + '</span>'; }
+const itemLine = (it) => it.main + (it.tr ? '=' + it.tr.join('=') : '');
+const itemText = (it) => (it.k === 'zh' && SC() ? both(it.main).sc : it.main);
+function addedCol() {
+  return '<div class="lst add"><h3>' + t('addedList') + ' (' + S.added.length + ')' + (S.added.length ? ' <button class="btn small" data-a="addclear" style="margin-left:8px">' + t('clearAll') + '</button>' : '') + '</h3>' +
+    (S.added.length ? S.added.map((it, i) => '<span class="wc">' + esc(itemText(it)) + '<button class="x" data-a="adddel" data-v="' + i + '" aria-label="' + t('del') + '">✕</button></span>').join('') : '<span class="note">' + t('addedHint') + '</span>') + '</div>';
+}
+let keep = { sel: null, name: '', all: false };          // 結算視窗裡的選擇，畫面重畫時保留
+function keepBox() {
+  if (role !== 'teacher' || !S.added.length) return '';
+  if (keep.sel === null || (keep.sel && !S.lists.some((l) => l.id === keep.sel))) keep.sel = S.lists.some((l) => l.id === S.cur) ? S.cur : '';
+  return '<div class="keep"><div style="font-weight:700;margin-bottom:6px">' + t('keepAsk') + '（' + S.added.length + '）</div><div class="row"><select id="keepSel"><option value="">' + esc(t('keepNew')) + '</option>' +
+    S.lists.map((l) => '<option value="' + esc(l.id) + '"' + (l.id === keep.sel ? ' selected' : '') + '>' + esc(l.name) + '</option>').join('') + '</select>' +
+    (keep.sel ? '' : '<input type="text" id="keepName" placeholder="' + esc(t('listName')) + '" value="' + esc(keep.name) + '" style="flex:1;min-width:120px">') +
+    '<button class="btn" data-a="keepsave">' + t('keepBtn') + '</button></div>' +
+    (keep.sel ? '' : '<label style="display:block;margin-top:6px"><input type="checkbox" id="keepAll"' + (keep.all ? ' checked' : '') + '> ' + t('keepAll') + '</label>') + '</div>';
+}
+function keepSave() {
+  let items = S.added.slice();
+  let l = S.lists.find((x) => x.id === keep.sel);
+  if (!l) {
+    const name = keep.name.trim();
+    if (!name) { toast(t('needName')); return; }
+    if (keep.all) {
+      const inRound = new Set(D.rd.order);
+      const seen = new Set();
+      items = D.words.filter((w) => inRound.has(w.id)).map((w) => ({ main: w.tc, k: w.k, tr: w.tr })).concat(items).filter((it) => !seen.has(keyItem(it)) && seen.add(keyItem(it)));
+    }
+    l = { id: 'l' + Date.now(), name, text: items.map(itemLine).join('\n') }; S.lists.push(l);
+  } else {
+    const have = new Set(parseWords(l.text).map(keyItem));       // 原本的字不動，只接上沒有的
+    const more = items.filter((it) => !have.has(keyItem(it))).map(itemLine);
+    if (more.length) l.text = l.text.replace(/\s+$/, '') + '\n' + more.join('\n');
+  }
+  if (S.cur === l.id) { S.text = l.text; const box = $('#wordsIn'); if (box) box.value = l.text; }
+  S.added = []; keep = { sel: null, name: '', all: false };
+  fillListSel(); cloudSave(); renderLists(); renderOverlay(); toast(t('saved'));
+}
 function renderLists() {
   const el = $('#lists'); if (!el || !D) return;
   const W = wmap(); const rd = D.rd;
@@ -948,7 +996,8 @@ function renderLists() {
   const rem = rd.st === 'run' ? remainingIds().length - (role === 'student' ? localPop.size : 0) : 0;
   const rvIds = rd.st === 'end' ? rd.rv : [];
   renderTeams();
-  el.innerHTML = '<div class="lst ok"><h3>' + t('okList') + ' (' + ok.length + ')' + (rd.st === 'run' ? ' · ' + t('left') + ' ' + Math.max(0, rem) : '') + '</h3>' + (role === 'teacher' && ok.length ? '<div class="note" style="margin-bottom:6px">' + t('repopHint') + '</div>' : '') + ok.map((id) => chip(W.get(id), role === 'teacher')).join('') + '</div>' +
+  el.classList.toggle('three', role === 'teacher');
+  el.innerHTML = (role === 'teacher' ? addedCol() : '') + '<div class="lst ok"><h3>' + t('okList') + ' (' + ok.length + ')' + (rd.st === 'run' ? ' · ' + t('left') + ' ' + Math.max(0, rem) : '') + '</h3>' + (role === 'teacher' && ok.length ? '<div class="note" style="margin-bottom:6px">' + t('repopHint') + '</div>' : '') + ok.map((id) => chip(W.get(id), role === 'teacher')).join('') + '</div>' +
     '<div class="lst rv"><h3>' + t('rvList') + (rd.st === 'end' ? ' (' + rvIds.length + ')' : '') + (rd.st === 'end' && rvIds.length ? ' <button class="btn small" data-a="saveimg" style="margin-left:8px">' + t('saveImg') + '</button>' : '') + '</h3>' + (rd.st === 'end' ? rvIds.map((id) => chip(W.get(id))).join('') : '<span class="note">' + t('rvLater') + '</span>') + '</div>';
 }
 function teamRank() {
@@ -965,7 +1014,7 @@ function renderOverlay() {
   const W = wmap(); const okN = poppedIds().length, rv = rd.rv || [];
   el.innerHTML = '<div class="ov"><div class="ovc"><h2>' + (rd.why === 'time' ? t('timeUp') + ' · ' : '') + t('roundDone') + '</h2><div class="nums"><span>' + t('correct') + ' <b>' + okN + '</b></span><span>' + t('toReview') + ' <b>' + rv.length + '</b></span></div>' +
     teamRank() +
-    '<div class="lst rv" style="margin-bottom:10px"><h3>' + t('rvList') + '</h3>' + rv.map((id) => chip(W.get(id))).join('') + '</div>' +
+    '<div class="lst rv" style="margin-bottom:10px"><h3>' + t('rvList') + '</h3>' + rv.map((id) => chip(W.get(id))).join('') + '</div>' + keepBox() +
     '<div class="row">' + (rv.length ? '<button class="btn" data-a="saveimg">' + t('saveImg') + '</button>' : '') + (role === 'teacher' ? '<button class="btn primary" data-a="review"' + (rv.length ? '' : ' disabled') + '>' + t('practiceRv') + '</button><button class="btn" data-a="again">' + t('again') + '</button>' : '') + '<button class="btn" data-a="closeov">' + t('close') + '</button></div></div></div>';
 }
 
@@ -1129,6 +1178,15 @@ document.addEventListener('click', async (e) => {
     case 'freeze': D.mt = { base: effT(), at: now(), sp: D.mt.sp, run: !D.mt.run }; push(['mt']); updateCtl(); break;
     case 'apply': applyText(); break;
     case 'delword': { D.words = D.words.filter((w) => w.id !== el.dataset.id); D.rd.order = D.rd.order.filter((id) => id !== el.dataset.id); push(['words', 'rd']); renderAll(); break; }
+    case 'keepsave': keepSave(); break;
+    case 'adddel': {
+      const it = S.added[+v]; if (!it) break;
+      S.added = S.added.filter((x) => x !== it); saveS();
+      const gone = new Set(D.words.filter((w) => keyWord(w) === keyItem(it)).map((w) => w.id));
+      D.words = D.words.filter((w) => !gone.has(w.id)); D.rd.order = D.rd.order.filter((id) => !gone.has(id));
+      push(['words', 'rd']); renderAll(); break;
+    }
+    case 'addclear': if (confirm(t('clearAsk'))) { S.added = []; saveS(); renderLists(); renderOverlay(); } break;
     case 'listsave': {
       const name = (($('#listName') || {}).value || '').trim() || (T.newList[0].replace(/[（）]/g, ''));
       const txt = ($('#wordsIn') || {}).value || '';
@@ -1169,6 +1227,9 @@ document.addEventListener('change', (e) => {
   else if (id === 'enMin') { S.enMin = Math.max(1, +e.target.value || 2); applyEn(); }
   else if (id === 'enRamp') { S.enRamp = e.target.checked; applyEn(); }
   else if (id === 'listSel') { S.cur = e.target.value; const l = S.lists.find((x) => x.id === S.cur); S.text = l ? l.text : ''; saveS(); $('#wordsIn').value = S.text; $('#listName').value = l ? l.name : ''; }
+  else if (id === 'keepSel') { keep.sel = e.target.value; renderOverlay(); }
+  else if (id === 'keepName') { keep.name = e.target.value; }
+  else if (id === 'keepAll') { keep.all = e.target.checked; }
   else if (id === 'muteChk') { S.mute = !e.target.checked; saveS(); }
   else if (id === 'autoT') { S.autoTimer = e.target.checked; saveS(); }
   else if (id === 'custSec') { S.timerCustom = Math.max(1, +e.target.value || 60); saveS(); if (S.timerSel === 'custom') tmConfig(); }
@@ -1178,6 +1239,7 @@ document.addEventListener('change', (e) => {
     push(['words']); setTimeout(renderPanelDyn, 0); renderLists();
   }
 });
+document.addEventListener('input', (e) => { if (e.target.id === 'keepName') keep.name = e.target.value; });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'joinIn') { $('[data-a="join"]').click(); }

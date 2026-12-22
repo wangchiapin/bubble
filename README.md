@@ -7,4 +7,4 @@
 - 模式：學生念・老師戳；老師念・學生戳；配對（`你好=hola`）
 - 計時：整輪倒數（預設或自訂秒數）、碼表；時間到自動結束並產生複習清單
 - 後端：Firebase memorma-24dab，集合 `bubble_rooms`（規則在 game-kit 私有 repo）
-- 測試：`python3 tests/test_bubbles.py`（Playwright，123 項）
+- 測試：`python3 tests/test_bubbles.py`（Playwright，135 項）
