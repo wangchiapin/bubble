@@ -203,6 +203,9 @@ with sync_playwright() as pw:
     for name, seen, gone in (('words', '#wordsIn', '#capSel'), ('game', '#capSel', '#wordsIn'), ('timer', '#autoT', '#capSel')):
         t.click(f'#panel [data-a=ptab][data-v={name}]')
         check('分頁 ' + name, t.is_visible(seen) and not t.is_visible(gone))
+    tab(t, 'game')
+    check('遊戲設定分頁文字', all(x in t.inner_text('#panel') for x in ('遊戲設定', '區分', '計分', '泡泡進入方式')))
+    check('同時出現在標示下面', t.locator('#capSel').bounding_box()['y'] > t.locator('#panel [data-a=ann]').first.bounding_box()['y'] + 10)
     t.click('#panel [data-a=panel]')
     check('同時出現選單加「個」', t.evaluate("[...document.querySelector('#capSel').options].map(o=>o.text)")[:2] == ['全部', '1個'])
     # ===== 進場方式、浮動設定面板 =====

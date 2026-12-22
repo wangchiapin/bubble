@@ -193,7 +193,7 @@ const T = {
   leave: ['離開', '离开'], settings: ['設定', '设定'],
   m_say: ['學生念・老師戳', '学生念・老师戳'], m_hear: ['老師念・學生戳', '老师念・学生戳'], m_match: ['配對', '配对'],
   start: ['開始本輪', '开始本轮'], endRound: ['結束本輪', '结束本轮'], freeze: ['暫停移動', '暂停移动'], unfreeze: ['繼續移動', '继续移动'],
-  speed: ['速度', '速度'], size: ['大小', '大小'], tabWords: ['字詞', '字词'], tabGame: ['遊戲', '游戏'], tabTimer: ['計時', '计时'], cap: ['同時出現', '同时出现'], capUnit: ['泡泡', '泡泡'], capAll: ['全部', '全部'],
+  speed: ['速度', '速度'], size: ['大小', '大小'], tabWords: ['字詞', '字词'], tabGame: ['遊戲設定', '游戏设定'], tabTimer: ['計時', '计时'], cap: ['同時出現', '同时出现'], capUnit: ['泡泡', '泡泡'], capAll: ['全部', '全部'],
   quickPh: ['加字詞，按 Enter', '加字词，按 Enter'], words: ['字詞', '字词'],
   wordsPh: ['你好 謝謝 老師\npor favor, hola, gracias\n你好=hola', '你好 谢谢 老师\npor favor, hola, gracias\n你好=hola'],
   apply: ['套用字詞', '套用字词'],
@@ -212,9 +212,9 @@ const T = {
   loginAsk: ['請用老師的 Google 帳號登入', '请用老师的 Google 帐号登入'], loginBtn: ['用 Google 登入', '用 Google 登入'], notOwner: ['這個帳號不是授權的老師', '这个帐号不是授权的老师'], loginFail: ['登入失敗', '登入失败'], checking: ['確認登入狀態…', '确认登入状态…'], logout: ['登出', '登出'],
   cloudOk: ['清單已存到雲端', '清单已存到云端'], cloudFail: ['雲端清單連線失敗，先存在這台裝置', '云端清单连线失败，先存在这台装置'], cloudNote: ['清單存在雲端，換裝置登入也看得到', '清单存在云端，换装置登入也看得到'],
   dedupe: ['自動去掉重複字詞', '自动去掉重复字词'], dedupeN: ['已去掉重複字詞', '已去掉重复字词'], repopHint: ['點字詞可放回泡泡區', '点字词可放回泡泡区'],
-  teams: ['隊伍計分', '队伍计分'], teamOff: ['不計分', '不计分'], teamN: ['隊', '队'], teamAuto: ['每戳破一個換下一隊', '每戳破一个换下一队'], winner: ['優勝', '优胜'], tie: ['平手', '平手'], pts: ['分', '分'],
+  teams: ['區分', '区分'], teamsUnit: ['計分', '计分'], teamOff: ['不分隊', '不分队'], teamN: ['隊', '队'], teamAuto: ['每戳破一個換下一隊', '每戳破一个换下一队'], winner: ['優勝', '优胜'], tie: ['平手', '平手'], pts: ['分', '分'],
   saveImg: ['存成圖片', '存成图片'], imgTitle: ['複習清單 · Lista de repaso', '复习清单 · Lista de repaso'],
-  entry: ['進場方式', '进场方式'], enAll: ['全部一次', '全部一次'], enBatch: ['分批進來', '分批进来'], enN: ['每次', '每次'], enNUnit: ['個', '个'], enGap: ['每隔', '每隔'], enRamp: ['逐漸加快', '逐渐加快'], enMin: ['最短', '最短'], pclose: ['收合', '收合'],
+  entry: ['泡泡進入方式', '泡泡进入方式'], enAll: ['全部一次', '全部一次'], enBatch: ['分批進來', '分批进来'], enN: ['每次', '每次'], enNUnit: ['個', '个'], enGap: ['每隔', '每隔'], enRamp: ['逐漸加快', '逐渐加快'], enMin: ['最短', '最短'], pclose: ['收合', '收合'],
   applied: ['已套用', '已套用'], added: ['已加入', '已加入'], modeStudent1: ['請唸出泡泡裡的字詞', '请念出泡泡里的字词'],
 };
 let uiSC = () => S.script === 'sc';
@@ -854,9 +854,10 @@ function buildPanel() {
     '<div class="g"><h2>' + t('pyFix') + '</h2><div id="pyTab"></div></div></div>' +
     '<div class="ppage" data-tab="game">' +
     '<div class="g row"><span><b>' + t('ann') + '</b> ' + tabBtns('ann', [['py', t('py')], ['zy', t('zy')], ['none', t('none')]]) + '</span>' +
+      '</div><div class="g row">' +
       '<label><b>' + t('cap') + '</b> <select id="capSel"></select> <b>' + t('capUnit') + '</b></label>' +
       '<label><input type="checkbox" id="muteChk"> ' + t('sound') + '</label></div>' +
-    '<div class="g row"><b>' + t('teams') + '</b> <select id="teamN"></select> <label><input type="checkbox" id="teamAuto"> ' + t('teamAuto') + '</label><span id="teamNames" class="row"></span></div>' +
+    '<div class="g row"><b>' + t('teams') + '</b> <select id="teamN"></select> <b>' + t('teamsUnit') + '</b> <label><input type="checkbox" id="teamAuto"> ' + t('teamAuto') + '</label><span id="teamNames" class="row"></span></div>' +
     '<div class="g row"><b>' + t('entry') + '</b> ' + tabBtns('en', [['all', t('enAll')], ['batch', t('enBatch')]]) +
       '<span id="enOpts" class="row">' + t('enN') + ' <select id="enN"></select> ' + t('enNUnit') + ' · ' + t('enGap') + ' <input type="number" id="enGap" min="1" max="60" style="width:62px"> ' + t('secs') +
       ' <label><input type="checkbox" id="enRamp"> ' + t('enRamp') + '</label><span id="enMinW">' + t('enMin') + ' <input type="number" id="enMin" min="1" max="60" style="width:62px"> ' + t('secs') + '</span></span></div>' +
