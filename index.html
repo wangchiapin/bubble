@@ -79,6 +79,12 @@ input[type=text],input[type=number],select{border:1.5px solid var(--line);border
 #panel{position:absolute;right:12px;width:min(420px,calc(100% - 24px));max-height:72vh;overflow:auto;z-index:15;background:#d5cab3;border-width:2.5px;box-shadow:0 12px 40px rgba(31,29,26,.45);margin:0}
 .phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .phead b{font-size:15px;letter-spacing:.05em}
+.hline{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin-bottom:6px}
+.sec .hline h2{margin:0}
+.applyrow{display:flex;gap:10px;align-items:center;margin-top:6px}
+.applyrow .btn{flex:none}
+.applyrow .help{flex:1;min-width:0;line-height:1.35}
+.wrap #panel .applyrow .help{font-size:calc(11 * var(--u, 1px))}
 .ptabs{display:flex;gap:6px;margin-bottom:10px;border-bottom:2px solid var(--line);padding-bottom:8px}
 .ptabs .chip{flex:1}
 .ppage[data-tab=timer] .seg{flex-wrap:wrap;gap:6px}
@@ -198,7 +204,7 @@ const T = {
   wordsPh: ['你好 謝謝 老師\npor favor, hola, gracias\n你好=hola', '你好 谢谢 老师\npor favor, hola, gracias\n你好=hola'],
   apply: ['套用字詞', '套用字词'],
   help: ['中文用空白分開；西文、英文用逗號或換行分開；配對用等號，例如 你好=hola。', '中文用空白分开；西文、英文用逗号或换行分开；配对用等号，例如 你好=hola。'],
-  lists: ['課堂清單', '课堂清单'], newList: ['（新清單）', '（新清单）'], saveList: ['儲存清單', '储存清单'], delList: ['刪除清單', '删除清单'], listName: ['清單名稱', '清单名称'],
+  lists: ['字詞清單', '字词清单'], newList: ['（新清單）', '（新清单）'], saveList: ['儲存清單', '储存清单'], delList: ['刪除清單', '删除清单'], listName: ['清單名稱', '清单名称'],
   emptySave: ['字詞框是空的，沒有儲存', '字词框是空的，没有储存'], saved: ['已儲存', '已储存'], deleted: ['已刪除', '已删除'], delConfirm: ['刪除這份清單？', '删除这份清单？'],
   ann: ['標示', '标示'], py: ['拼音', '拼音'], zy: ['注音', '注音'], none: ['不標示', '不标示'], script: ['字形', '字形'], tc: ['繁體', '繁体'], sc: ['簡體', '简体'],
   timer: ['計時器', '计时器'], tOff: ['不計時', '不计时'], t30: ['30 秒', '30 秒'], t60: ['1 分鐘', '1 分钟'], t180: ['3 分鐘', '3 分钟'], t300: ['5 分鐘', '5 分钟'], tCustom: ['自訂', '自订'], tUp: ['碼表', '码表'],
@@ -849,8 +855,8 @@ function buildPanel() {
     '<div class="phead"><b>' + t('settings') + '</b><button class="btn small" data-a="panel">' + t('pclose') + ' ✕</button></div>' +
     '<div class="ptabs">' + [['words', 'tabWords'], ['game', 'tabGame'], ['timer', 'tabTimer']].map(([v, k]) => '<button class="chip" data-a="ptab" data-v="' + v + '">' + t(k) + '</button>').join('') + '</div>' +
     '<div class="ppage" data-tab="words">' +
-    '<div class="g"><h2>' + t('lists') + '</h2><div class="note" style="margin-bottom:6px">☁ ' + t('cloudNote') + '</div><div class="row"><select id="listSel"></select><input type="text" id="listName" placeholder="' + esc(t('listName')) + '" style="flex:1;min-width:120px"><button class="btn small" data-a="listsave">' + t('saveList') + '</button><button class="btn small danger" data-a="listdel">' + t('delList') + '</button></div></div>' +
-    '<div class="g"><h2>' + t('words') + '</h2><textarea id="wordsIn" placeholder="' + esc(t('wordsPh')) + '"></textarea><div class="row" style="margin-top:6px"><button class="btn primary" data-a="apply">' + t('apply') + '</button><span class="note">' + t('help') + '</span></div><label style="display:block;margin-top:6px"><input type="checkbox" id="dedupeChk"> ' + t('dedupe') + '</label></div>' +
+    '<div class="g"><div class="hline"><h2>' + t('lists') + '</h2><span class="note">☁ ' + t('cloudNote') + '</span></div><div class="row"><select id="listSel"></select><input type="text" id="listName" placeholder="' + esc(t('listName')) + '" style="flex:1;min-width:120px"><button class="btn small" data-a="listsave">' + t('saveList') + '</button><button class="btn small danger" data-a="listdel">' + t('delList') + '</button></div></div>' +
+    '<div class="g"><h2>' + t('words') + '</h2><textarea id="wordsIn" placeholder="' + esc(t('wordsPh')) + '"></textarea><div class="applyrow"><button class="btn primary" data-a="apply">' + t('apply') + '</button><span class="note help">' + t('help') + '</span></div><label style="display:block;margin-top:6px"><input type="checkbox" id="dedupeChk"> ' + t('dedupe') + '</label></div>' +
     '<div class="g"><h2>' + t('pyFix') + '</h2><div id="pyTab"></div></div></div>' +
     '<div class="ppage" data-tab="game">' +
     '<div class="g row"><span><b>' + t('ann') + '</b> ' + tabBtns('ann', [['py', t('py')], ['zy', t('zy')], ['none', t('none')]]) + '</span>' +
