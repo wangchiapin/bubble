@@ -4,7 +4,7 @@
 
 - 老師：打開網頁 → Google 登入（登入過就直接進後台）→ 設定輸入字詞 → 開啟連線 → 複製學生連結
 - 學生：開連結（或在登入頁下方輸入 4 位房號），不用登入
-- 模式：1 學生唸、老師戳；2 老師唸、學生戳；配對（`你好=hola`）
+- 模式：學生念・老師戳；老師念・學生戳；配對（`你好=hola`）
 - 計時：整輪倒數（預設或自訂秒數）、碼表；時間到自動結束並產生複習清單
 - 後端：Firebase memorma-24dab，集合 `bubble_rooms`（規則在 game-kit 私有 repo）
-- 測試：`python3 tests/test_bubbles.py`（Playwright，107 項）
+- 測試：`python3 tests/test_bubbles.py`（Playwright，116 項）

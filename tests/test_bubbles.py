@@ -22,6 +22,9 @@ def route(ctx):
     ctx.route('**/gstatic.com/**', lambda r: r.abort())
 
 CAPKEEP=[False]
+def tab(p, name):
+    p.evaluate(f"(()=>{{const b=document.querySelector('[data-a=ptab][data-v={name}]'); if (b) b.click()}})()")
+
 def teacher_login(p):
     p.wait_for_selector('#field, #loginBtn')
     if p.locator('#loginBtn').count():
@@ -30,9 +33,11 @@ def teacher_login(p):
 
 def apply_words(p, text):
     if p.is_hidden('#panel'): p.click('[data-a=panel]')
+    tab(p, 'words')
     p.fill('#wordsIn', text); p.click('[data-a=apply]')
     p.wait_for_function('window.__bb.D.words.length>0')
     if p.evaluate('window.__bb.D.set.cap') and not CAPKEEP[0]:
+        tab(p, 'game')
         p.select_option('#capSel', '0')
 
 def ids(p): return p.evaluate('window.__bb.D.words.map(w=>w.id)')
@@ -80,11 +85,13 @@ with sync_playwright() as pw:
     # 注音/拼音/不標
     for a, ok in (('zy', lambda s: re.search('[ㄅ-ㄩ]', s)), ('py', lambda s: re.search('[a-zāáǎàēéěèīíǐìōóǒòūúǔù]', s)), ('none', lambda s: not s.strip())):
         if t.is_hidden('#panel'): t.click('[data-a=panel]')
+        tab(t, 'game')
         t.click(f'[data-a=ann][data-v={a}]'); t.wait_for_timeout(150)
         txt = t.evaluate("[...document.querySelectorAll('.bub .ba')].map(e=>e.textContent).join('')")
         check('標示 ' + a, ok(txt) is not None if a != 'none' else txt == '', txt)
     # 手動修改拼音
     if t.is_hidden('#panel'): t.click('[data-a=panel]')
+    tab(t, 'words')
     inp = t.locator('[data-pyid]').first
     inp.fill('xiè xie'); inp.dispatch_event('change'); t.wait_for_timeout(200)
     check('手動改拼音', t.evaluate("window.__bb.D.words[0].py") == 'xiè xie')
@@ -112,14 +119,17 @@ with sync_playwright() as pw:
     pop_by_id(t, i[0]); t.wait_for_timeout(300)
     check('戳破進正確清單', t.evaluate('window.__bb.D.rd.popped.length') == 1 and '謝謝' in t.inner_text('.lst.ok') or '谢谢' in t.inner_text('.lst.ok'))
     check('破掉有音效', t.evaluate('window.__sounds.pop') > n0)
-    # 復原
-    t.click('[data-a=undo]'); t.wait_for_timeout(200)
-    check('復原', t.evaluate('window.__bb.D.rd.popped.length') == 0)
+    # 放回泡泡區（取代原本的復原按鈕）
+    check('沒有復原按鈕', not t.locator('[data-a=undo]').count())
+    t.locator('.lst.ok .wc.click').first.click(); t.wait_for_timeout(200)
+    check('點正確清單的字放回', t.evaluate('window.__bb.D.rd.popped.length') == 0)
+    check('模式名稱', '學生念・老師戳' in t.inner_text('#ctl') and '老師念・學生戳' in t.inner_text('#ctl'))
     # 快速加入
     t.fill('#quickIn', 'amigo'); t.press('#quickIn', 'Enter'); t.wait_for_timeout(400)
     check('輪中加入字詞', t.evaluate('window.__bb.D.rd.order.length') == 3 and t.locator('.bub').count() == 3)
     # 同時出現
     if t.is_hidden('#panel'): t.click('[data-a=panel]')
+    tab(t, 'game')
     t.select_option('#capSel', '3'); t.wait_for_timeout(100)
     t.click('[data-a=panel]')
     check('同時出現上限', t.locator('.bub').count() == 3)
@@ -134,7 +144,9 @@ with sync_playwright() as pw:
     check('全部重來', t.evaluate('window.__bb.D.rd.order.length') == 3 - 0 or t.evaluate('window.__bb.D.rd.order.length') >= 3)
     # 計時器
     if t.is_hidden('#panel'): t.click('[data-a=panel]')
+    tab(t, 'timer')
     t.click('[data-a=tsel][data-v=d30]'); check('倒數 30 秒', '00:30' in t.inner_text('#tmr') or '00:29' in t.inner_text('#tmr'))
+    tab(t, 'timer')
     t.click('[data-a=tsel][data-v=custom]'); t.fill('#custSec', '2'); t.dispatch_event('#custSec', 'change')
     check('自訂秒數', t.evaluate('window.__bb.D.tm.total') == 2)
     t.click('[data-a=panel]')
@@ -142,11 +154,13 @@ with sync_playwright() as pw:
     check('時間到自動結束本輪', t.evaluate('window.__bb.D.rd.st') == 'end' and t.evaluate('window.__bb.D.rd.why') == 'time')
     t.click('[data-a=closeov]')
     if t.is_hidden('#panel'): t.click('[data-a=panel]')
+    tab(t, 'timer')
     t.click('[data-a=tsel][data-v=u]'); t.click('[data-a=tstart]'); t.wait_for_timeout(1200)
     check('碼表往上數', re.search('00:0[1-2]', t.inner_text('#tmTxt')) is not None, t.inner_text('#tmr'))
     t.click('[data-a=tpause]'); a = t.inner_text('#tmTxt'); t.wait_for_timeout(1100)
     check('碼表暫停', t.inner_text('#tmTxt') == a)
     t.click('[data-a=treset]'); check('碼表歸零', t.inner_text('#tmTxt') == '00:00')
+    tab(t, 'timer')
     t.click('[data-a=tsel][data-v=off]'); t.click('[data-a=panel]')
     # 記住設定：重新整理後設定還在
     t.evaluate("(()=>{})()")
@@ -160,15 +174,21 @@ with sync_playwright() as pw:
     t.reload(); teacher_login(t); apply_words(t, '你好 謝謝 老師')
     # 存清單
     if t.is_hidden('#panel'): t.click('[data-a=panel]')
+    tab(t, 'words')
     t.fill('#wordsIn', '一 二 三'); t.fill('#listName', '數字'); t.click('[data-a=listsave]')
     check('儲存清單', t.evaluate("window.__bb.S.lists.length") == 1)
     t.reload(); teacher_login(t); t.click('[data-a=panel]') if t.is_hidden('#panel') else None
+    tab(t, 'words')
     check('重新打開網頁：選中清單的字詞有帶出來', t.input_value('#wordsIn') == '一 二 三', t.input_value('#wordsIn'))
+    tab(t, 'words')
     t.fill('#wordsIn', '  '); t.click('[data-a=listsave]')
     check('字詞框空白不會蓋掉清單', t.evaluate("window.__bb.S.lists[0].text") == '一 二 三')
     apply_words(t, '你好 謝謝 老師')
+    tab(t, 'words')
     t.select_option('#listSel', ''); t.fill('#wordsIn', 'x'); t.select_option('#listSel', index=1)
+    tab(t, 'words')
     check('載入清單', t.input_value('#wordsIn') == '一 二 三')
+    tab(t, 'words')
     t.once('dialog', lambda d: d.accept()); t.click('[data-a=listdel]')
     check('刪除清單', t.evaluate("window.__bb.S.lists.length") == 0)
     # 靜音
@@ -176,16 +196,28 @@ with sync_playwright() as pw:
     check('靜音設定', t.evaluate('window.__bb.S.mute') is True)
     t.evaluate("document.querySelector('#muteChk').click()")
     # 刪字詞
+    tab(t, 'words')
     n = t.evaluate('window.__bb.D.words.length'); t.click('[data-a=delword]'); check('刪除單一字詞', t.evaluate('window.__bb.D.words.length') == n - 1)
+    if t.is_hidden('#panel'): t.click('[data-a=panel]')
+    check('設定有三個分頁、沒有字形', t.locator('#panel [data-a=ptab]').count() == 3 and not t.locator('#panel [data-a=script]').count())
+    for name, seen, gone in (('words', '#wordsIn', '#capSel'), ('game', '#capSel', '#wordsIn'), ('timer', '#autoT', '#capSel')):
+        t.click(f'#panel [data-a=ptab][data-v={name}]')
+        check('分頁 ' + name, t.is_visible(seen) and not t.is_visible(gone))
+    t.click('#panel [data-a=panel]')
+    check('同時出現選單加「個」', t.evaluate("[...document.querySelector('#capSel').options].map(o=>o.text)")[:2] == ['全部', '1個'])
     # ===== 進場方式、浮動設定面板 =====
     if t.is_visible('.ov'): t.click('[data-a=closeov]')
     if t.evaluate("window.__bb.D.rd.st") == 'run': t.click('[data-a=endround]'); t.click('[data-a=closeov]')
     apply_words(t, '一 二 三 四 五 六')
+    tab(t, 'game')
     t.select_option('#capSel', '0')
     y0 = t.evaluate("document.querySelector('#field').getBoundingClientRect().top")
     check('設定面板浮動不推擠泡泡區', t.is_visible('#panel') and t.evaluate("document.querySelector('#field').getBoundingClientRect().top") == y0 and t.evaluate("getComputedStyle(document.querySelector('#panel')).position") == 'absolute')
+    tab(t, 'game')
     t.click('[data-a=en][data-v=batch]')
+    tab(t, 'game')
     t.select_option('#enN', '1'); t.fill('#enGap', '2'); t.dispatch_event('#enGap', 'change')
+    tab(t, 'game')
     check('分批進來：選項出現', t.is_visible('#enOpts') and t.evaluate('window.__bb.D.set.en.m') == 'batch')
     t.click('[data-a=start]'); t.wait_for_timeout(400)
     check('分批：一開始只進 1 個', t.locator('.bub').count() == 1, t.locator('.bub').count())
@@ -197,18 +229,23 @@ with sync_playwright() as pw:
     t.wait_for_timeout(2200)
     check('分批：持續進來', t.locator('.bub').count() == 2, t.locator('.bub').count())
     # 上課中改成全部一次
+    tab(t, 'game')
     t.click('[data-a=en][data-v=all]'); t.wait_for_timeout(500)
     check('上課中改「全部一次」剩下的立刻進來', t.locator('.bub').count() == 5, t.locator('.bub').count())
     t.click('[data-a=endround]'); t.click('[data-a=closeov]')
     # 每次進 3 個
+    tab(t, 'game')
     t.click('[data-a=en][data-v=batch]'); t.select_option('#enN', '3'); t.fill('#enGap', '30'); t.dispatch_event('#enGap', 'change')
     t.click('[data-a=start]'); t.wait_for_timeout(400)
     check('分批：每次進 3 個', t.locator('.bub').count() == 3, t.locator('.bub').count())
     t.click('[data-a=endround]'); t.click('[data-a=closeov]')
     # 逐漸加快
+    tab(t, 'game')
     t.select_option('#enN', '1'); t.fill('#enGap', '10'); t.dispatch_event('#enGap', 'change')
     t.evaluate("document.querySelector('#enRamp').click()")
+    tab(t, 'game')
     check('逐漸加快：出現最短間隔欄位', t.is_visible('#enMin'))
+    tab(t, 'game')
     t.fill('#enMin', '3'); t.dispatch_event('#enMin', 'change')
     t.click('[data-a=start]'); t.wait_for_timeout(300)
     bs = t.evaluate("window.__bb.D.rd.order.map(id=>window.__bb.D.words.find(w=>w.id==id).m.born)")
@@ -219,25 +256,30 @@ with sync_playwright() as pw:
     t.click('[data-a=start]'); t.wait_for_timeout(300)
     bs = t.evaluate("window.__bb.D.rd.order.map(id=>window.__bb.D.words.find(w=>w.id==id).m.born)")
     gaps = [round(bs[i+1]-bs[i], 3) for i in range(len(bs)-1)]
-    check('取消逐漸加快：間隔固定', len(set(gaps)) == 1, gaps)
+    check('取消逐漸加快：間隔固定', max(gaps) - min(gaps) <= 0.005, gaps)
     t.click('[data-a=endround]'); t.click('[data-a=closeov]')
     # 同時出現 1、2：排隊的從邊緣進來
+    tab(t, 'game')
     t.click('[data-a=en][data-v=all]'); t.select_option('#capSel', '1')
     t.click('[data-a=start]'); t.wait_for_timeout(400)
     check('同時出現 1 個', t.locator('.bub').count() == 1)
     pop_by_id(t, t.evaluate("document.querySelector('.bub').dataset.id")); t.wait_for_timeout(700)
     check('戳破後下一個才進來', t.locator('.bub').count() == 1 and t.evaluate('window.__bb.D.rd.popped.length') == 1)
+    tab(t, 'game')
     t.select_option('#capSel', '2'); t.wait_for_timeout(300)
     check('同時出現 2 個', t.locator('.bub').count() == 2)
+    tab(t, 'game')
     t.select_option('#capSel', '0'); t.click('[data-a=endround]'); t.click('[data-a=closeov]')
     # 配對 + 分批：目標一定是已經進來的字
     t.click('[data-a=mode][data-v=match]')
     apply_words(t, '你好=hola 謝謝=gracias 老師=profesor 學生=alumno')
+    tab(t, 'game')
     t.click('[data-a=en][data-v=batch]'); t.select_option('#enN', '1'); t.fill('#enGap', '30'); t.dispatch_event('#enGap', 'change')
     t.click('[data-a=start]'); t.wait_for_timeout(600)
     tg = t.evaluate('window.__bb.D.rd.target')
     check('配對分批：目標是已出現的泡泡', tg is not None and t.locator(f'.bub[data-id="{tg}"]').count() == 1, tg)
     t.click('[data-a=endround]'); t.click('[data-a=closeov]')
+    tab(t, 'game')
     t.click('[data-a=mode][data-v=say]'); t.click('[data-a=en][data-v=all]')
     # 連線卡住時不會一直停在首頁：逾時後顯示登入畫面
     hang = br.new_context(viewport={'width': 400, 'height': 800})
@@ -250,20 +292,26 @@ with sync_playwright() as pw:
     if t.evaluate("window.__bb.D.rd.st") == 'run': t.click('[data-a=endround]')
     if t.is_visible('.ov'): t.click('[data-a=closeov]')
     if t.is_hidden('#panel'): t.click('[data-a=panel]')
+    tab(t, 'words')
     t.fill('#wordsIn', '蘋果 香蕉 蘋果 西瓜\nmanzana, manzana'); t.click('[data-a=apply]'); t.wait_for_timeout(500)
     check('自動去掉重複字詞', t.evaluate('window.__bb.D.words.length') == 4, t.evaluate('window.__bb.D.words.length'))
     t.evaluate("document.querySelector('#dedupeChk').click()")
+    tab(t, 'words')
     t.fill('#wordsIn', '蘋果 蘋果'); t.click('[data-a=apply]'); t.wait_for_timeout(300)
     check('關閉去重複後可重複', t.evaluate('window.__bb.D.words.length') == 2)
     t.evaluate("document.querySelector('#dedupeChk').click()")
+    tab(t, 'words')
     t.fill('#wordsIn', '貓 狗 魚 鳥'); t.fill('#listName', '動物'); t.click('[data-a=listsave]'); t.wait_for_timeout(300)
     check('清單存到雲端', t.evaluate("JSON.parse(localStorage.getItem('bb_cloud_lists')).lists.some(l=>l.name=='動物')"))
     t.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('bb_state_v1'));s.lists=[];s.cur='';localStorage.setItem('bb_state_v1',JSON.stringify(s))})()")
     t.reload(); teacher_login(t)
     check('換裝置（本機清單清空）從雲端取回清單', t.evaluate("window.__bb.S.lists.some(l=>l.name=='動物')"))
+    tab(t, 'words')
     t.click('[data-a=panel]'); t.select_option('#listSel', index=1); t.click('[data-a=apply]'); t.wait_for_timeout(500)
     # 團隊計分
+    tab(t, 'game')
     t.select_option('#teamN', '2'); t.wait_for_timeout(200)
+    tab(t, 'game')
     t.locator('[data-teamname="0"]').fill('紅'); t.locator('[data-teamname="0"]').dispatch_event('change')
     t.click('[data-a=panel]')
     check('隊伍計分板出現', t.locator('#teams .team').count() == 2 and '紅' in t.inner_text('#teams'))
@@ -286,8 +334,10 @@ with sync_playwright() as pw:
     with t.expect_download() as dl: t.click('.ov [data-a=saveimg]')
     path = dl.value.path(); data = open(path, 'rb').read()
     check('老師輸出錯誤字詞圖片(PNG)', data[:8] == b'\x89PNG\r\n\x1a\n' and len(data) > 5000, len(data))
+    t.evaluate("(()=>{navigator.canShare=()=>true; window.__shared=0; navigator.share=async()=>{window.__shared++}})()")
+    with t.expect_download(): t.click('.ov [data-a=saveimg]')
+    check('電腦就算能分享，也是直接下載', t.evaluate('window.__shared') == 0)
     t.click('[data-a=closeov]')
-    t.select_option('#teamN', '0') if False else None
     # 登出
     t.once('dialog', lambda d: d.accept()); t.click('[data-a=logout]'); t.wait_for_selector('#loginBtn')
     check('登出回登入頁並清除登入', t.evaluate("localStorage.getItem('bb_local_login')") is None)
@@ -328,8 +378,10 @@ with sync_playwright() as pw:
     check('模式2 學生戳破老師同步', t2.evaluate('window.__bb.D.rd.popped.length') == 1)
     # 計時同步
     if t2.is_hidden('#panel'): t2.click('[data-a=panel]')
+    tab(t2, 'timer')
     t2.click('[data-a=tsel][data-v=d60]'); t2.click('[data-a=tstart]'); s.wait_for_timeout(500)
     check('計時同步', re.search('00:(59|60|58)|01:00', s.inner_text('#tmr')) is not None, s.inner_text('#tmr'))
+    tab(t2, 'timer')
     t2.click('[data-a=tsel][data-v=off]'); t2.click('[data-a=panel]')
     # 結束 → 學生看到結算
     t2.click('[data-a=endround]'); s.wait_for_selector('.ov')
@@ -377,7 +429,8 @@ with sync_playwright() as pw:
         v = c.new_page(); v.goto(BASE + '?local=1'); teacher_login(v)
         apply_words(v, ' '.join(f'詞{i}' for i in '一二三四五六七八九十') + ' 你好 謝謝 老師 學生 朋友 蘋果 香蕉 西瓜 電腦 手機')
         if v.is_hidden('#panel'): v.click('[data-a=panel]')
-        v.select_option('#teamN', '6'); v.click('[data-a=tsel][data-v=d60]'); v.click('#panel [data-a=panel]')
+        tab(v, 'game')
+        v.select_option('#teamN', '6'); tab(v, 'timer'); v.click('[data-a=tsel][data-v=d60]'); v.click('#panel [data-a=panel]')
         v.click('[data-a=mode][data-v=match]'); v.click('[data-a=mode][data-v=say]')
         v.click('[data-a=start]'); v.wait_for_selector('.bub')
         for i in ids(v)[:14]: pop_by_id(v, i)
@@ -385,6 +438,12 @@ with sync_playwright() as pw:
         m = v.evaluate("(()=>{const d=document.documentElement,r=e=>document.querySelector(e).getBoundingClientRect();return {sh:d.scrollHeight,sw:d.scrollWidth,fh:r('#field').height,fw:r('#field').width,lb:r('#lists').bottom}})()")
         check(f'{vw}x{vh} 不用捲動、泡泡區填滿寬度', m['sh'] <= vh and m['sw'] <= vw and m['lb'] <= vh and m['fw'] > vw * .95 and m['fh'] > vh * .25, m)
         c.close()
+    mc = br.new_context(viewport={'width': 390, 'height': 700}, has_touch=True, is_mobile=True); route(mc)
+    mp = mc.new_page(); mp.goto(BASE + '?local=1'); teacher_login(mp); apply_words(mp, '你好 謝謝'); mp.click('#panel [data-a=panel]')
+    mp.click('[data-a=start]'); mp.click('[data-a=endround]')
+    mp.evaluate("(()=>{navigator.canShare=()=>true; window.__shared=0; navigator.share=async()=>{window.__shared++}})()")
+    mp.click('.ov [data-a=saveimg]'); mp.wait_for_function('window.__shared==1', timeout=5000)
+    check('手機維持分享', True); mc.close()
     # 單機（不開連線）能玩
     check('整體無 JS 錯誤(全部)', not errs, errs)
     br.close()

@@ -79,6 +79,10 @@ input[type=text],input[type=number],select{border:1.5px solid var(--line);border
 #panel{position:absolute;right:12px;width:min(420px,calc(100% - 24px));max-height:72vh;overflow:auto;z-index:15;background:#d5cab3;border-width:2.5px;box-shadow:0 12px 40px rgba(31,29,26,.45);margin:0}
 .phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .phead b{font-size:15px;letter-spacing:.05em}
+.ptabs{display:flex;gap:6px;margin-bottom:10px;border-bottom:2px solid var(--line);padding-bottom:8px}
+.ptabs .chip{flex:1}
+.ppage[data-tab=timer] .seg{flex-wrap:wrap;gap:6px}
+.ppage[data-tab=timer] .seg .chip{margin:0;border-radius:6px;white-space:nowrap}
 .target{display:flex;align-items:baseline;gap:10px;justify-content:center;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 12px;margin-bottom:8px}
 .target .big{font-size:30px;font-weight:700}
 .target small{font-size:15px;color:var(--mute)}
@@ -187,9 +191,9 @@ const T = {
   standalone: ['單機模式', '单机模式'], openRoom: ['開啟連線', '开启连线'], endRoom: ['結束連線', '结束连线'], roomLabel: ['房號', '房号'],
   copyLink: ['複製學生連結', '复制学生连结'], copied: ['已複製', '已复制'], live: ['連線中', '连线中'], creating: ['建立中…', '建立中…'],
   leave: ['離開', '离开'], settings: ['設定', '设定'],
-  m_say: ['模式1 學生唸', '模式1 学生念'], m_hear: ['模式2 老師唸', '模式2 老师念'], m_match: ['配對', '配对'],
-  start: ['開始本輪', '开始本轮'], endRound: ['結束本輪', '结束本轮'], undo: ['復原', '复原'], freeze: ['暫停移動', '暂停移动'], unfreeze: ['繼續移動', '继续移动'],
-  speed: ['速度', '速度'], size: ['大小', '大小'], cap: ['同時出現', '同时出现'], capAll: ['全部', '全部'],
+  m_say: ['學生念・老師戳', '学生念・老师戳'], m_hear: ['老師念・學生戳', '老师念・学生戳'], m_match: ['配對', '配对'],
+  start: ['開始本輪', '开始本轮'], endRound: ['結束本輪', '结束本轮'], freeze: ['暫停移動', '暂停移动'], unfreeze: ['繼續移動', '继续移动'],
+  speed: ['速度', '速度'], size: ['大小', '大小'], tabWords: ['字詞', '字词'], tabGame: ['遊戲', '游戏'], tabTimer: ['計時', '计时'], cap: ['同時出現', '同时出现'], capUnit: ['泡泡', '泡泡'], capAll: ['全部', '全部'],
   quickPh: ['加字詞，按 Enter', '加字词，按 Enter'], words: ['字詞', '字词'],
   wordsPh: ['你好 謝謝 老師\npor favor, hola, gracias\n你好=hola', '你好 谢谢 老师\npor favor, hola, gracias\n你好=hola'],
   apply: ['套用字詞', '套用字词'],
@@ -347,6 +351,7 @@ const localPop = new Set();      // 學生自己點的（等雲端確認前先�
 const undone = new Set();        // 老師復原過的
 let dismissedN = -1;
 let panelOpen = false;
+let panelTab = 'words';        // 設定視窗目前的分頁
 
 const teamCfg = () => ({ n: +S.teamN || 0, names: (S.teamNames || []).slice(0, 6), auto: !!S.teamAuto });
 const enCfg = () => ({ m: S.enMode, n: +S.enN || 1, gap: +S.enGap || 5, ramp: !!S.enRamp, min: +S.enMin || 2 });
@@ -673,16 +678,6 @@ function wrongFx(el, targetId) {
   if (role === 'teacher') { if (!D.rd.miss.includes(s)) { D.rd.miss.push(s); if (room) Sync.add(room.code, 'rd.miss', s).catch(() => {}); } }
   else if (sCode) Sync.add(sCode, 'rd.miss', s).catch(() => {});
 }
-function undoPop() {
-  const ids = poppedIds(); if (!ids.length) return;
-  const last = pk(D.rd.n, ids[ids.length - 1]);
-  D.rd.popped = D.rd.popped.filter((x) => x !== last); undone.add(last);
-  if (D.rd.tp) { delete D.rd.tp[ids[ids.length - 1]]; push(['rd.tp']); }
-  if (D.rd.st === 'end') { D.rd.st = 'run'; D.rd.rv = []; D.mt = { base: D.mt.base, at: now(), sp: D.mt.sp, run: true }; dismissedN = -1; push(['rd', 'mt']); }
-  else if (room) Sync.remove(room.code, 'rd.popped', last).catch(() => {});
-  if (D.set.mode === 'match' && D.rd.target === ids[ids.length - 1]) { /* 目標回來了 */ }
-  renderAll();
-}
 function applyEn() {
   saveS(); D.set.en = enCfg(); push(['set']); reschedule(); renderPanelDyn(); updateCtl();
 }
@@ -793,7 +788,7 @@ function renderTeacher() {
     '<div class="top" id="bar"></div>' +
     '<div class="ctl" id="ctl">' +
       '<span class="seg" id="modeSeg"></span>' +
-      '<button class="btn primary" data-a="start" id="bStart"></button><button class="btn" data-a="endround" id="bEnd"></button><button class="btn" data-a="undo" id="bUndo"></button><button class="btn" data-a="freeze" id="bFreeze"></button>' +
+      '<button class="btn primary" data-a="start" id="bStart"></button><button class="btn" data-a="endround" id="bEnd"></button><button class="btn" data-a="freeze" id="bFreeze"></button>' +
       '<label class="sl"><span id="lSpeed"></span><input type="range" min="1" max="10" step="1" id="speed"><b id="vSpeed"></b></label>' +
       '<label class="sl"><span id="lSize"></span><input type="range" min="1" max="10" step="1" id="size"><b id="vSize"></b></label>' +
       '<input type="text" id="quickIn" style="flex:1;min-width:140px">' +
@@ -838,7 +833,6 @@ function updateCtl() {
   const rd = D.rd;
   $('#modeSeg').innerHTML = [['say', 'm_say'], ['hear', 'm_hear'], ['match', 'm_match']].map(([v, k]) => '<button class="chip' + (D.set.mode === v ? ' on' : '') + '" data-a="mode" data-v="' + v + '">' + t(k) + '</button>').join('');
   $('#bStart').textContent = t('start'); $('#bEnd').textContent = t('endRound'); $('#bEnd').disabled = rd.st !== 'run';
-  $('#bUndo').textContent = t('undo'); $('#bUndo').disabled = !poppedIds().length;
   $('#bFreeze').textContent = D.mt.run ? t('freeze') : t('unfreeze');
   $('#lSpeed').textContent = t('speed'); $('#lSize').textContent = t('size');
   const sp = $('#speed'), sz = $('#size');
@@ -853,31 +847,38 @@ function buildPanel() {
   const el = $('#panel');
   el.innerHTML =
     '<div class="phead"><b>' + t('settings') + '</b><button class="btn small" data-a="panel">' + t('pclose') + ' ✕</button></div>' +
+    '<div class="ptabs">' + [['words', 'tabWords'], ['game', 'tabGame'], ['timer', 'tabTimer']].map(([v, k]) => '<button class="chip" data-a="ptab" data-v="' + v + '">' + t(k) + '</button>').join('') + '</div>' +
+    '<div class="ppage" data-tab="words">' +
     '<div class="g"><h2>' + t('lists') + '</h2><div class="note" style="margin-bottom:6px">☁ ' + t('cloudNote') + '</div><div class="row"><select id="listSel"></select><input type="text" id="listName" placeholder="' + esc(t('listName')) + '" style="flex:1;min-width:120px"><button class="btn small" data-a="listsave">' + t('saveList') + '</button><button class="btn small danger" data-a="listdel">' + t('delList') + '</button></div></div>' +
     '<div class="g"><h2>' + t('words') + '</h2><textarea id="wordsIn" placeholder="' + esc(t('wordsPh')) + '"></textarea><div class="row" style="margin-top:6px"><button class="btn primary" data-a="apply">' + t('apply') + '</button><span class="note">' + t('help') + '</span></div><label style="display:block;margin-top:6px"><input type="checkbox" id="dedupeChk"> ' + t('dedupe') + '</label></div>' +
+    '<div class="g"><h2>' + t('pyFix') + '</h2><div id="pyTab"></div></div></div>' +
+    '<div class="ppage" data-tab="game">' +
     '<div class="g row"><span><b>' + t('ann') + '</b> ' + tabBtns('ann', [['py', t('py')], ['zy', t('zy')], ['none', t('none')]]) + '</span>' +
-      '<span><b>' + t('script') + '</b> ' + tabBtns('script', [['tc', t('tc')], ['sc', t('sc')]]) + '</span>' +
-      '<label><b>' + t('cap') + '</b> <select id="capSel"></select></label>' +
+      '<label><b>' + t('cap') + '</b> <select id="capSel"></select> <b>' + t('capUnit') + '</b></label>' +
       '<label><input type="checkbox" id="muteChk"> ' + t('sound') + '</label></div>' +
     '<div class="g row"><b>' + t('teams') + '</b> <select id="teamN"></select> <label><input type="checkbox" id="teamAuto"> ' + t('teamAuto') + '</label><span id="teamNames" class="row"></span></div>' +
     '<div class="g row"><b>' + t('entry') + '</b> ' + tabBtns('en', [['all', t('enAll')], ['batch', t('enBatch')]]) +
       '<span id="enOpts" class="row">' + t('enN') + ' <select id="enN"></select> ' + t('enNUnit') + ' · ' + t('enGap') + ' <input type="number" id="enGap" min="1" max="60" style="width:62px"> ' + t('secs') +
       ' <label><input type="checkbox" id="enRamp"> ' + t('enRamp') + '</label><span id="enMinW">' + t('enMin') + ' <input type="number" id="enMin" min="1" max="60" style="width:62px"> ' + t('secs') + '</span></span></div>' +
+    '</div><div class="ppage" data-tab="timer">' +
     '<div class="g"><h2>' + t('timer') + '</h2><div class="row">' + tabBtns('tsel', [['off', t('tOff')], ['d30', t('t30')], ['d60', t('t60')], ['d180', t('t180')], ['d300', t('t300')], ['custom', t('tCustom')], ['u', t('tUp')]]) +
       '<span id="custWrap"><input type="number" id="custSec" min="1" max="7200" style="width:80px"> ' + t('secs') + '</span>' +
-      '<label><input type="checkbox" id="autoT"> ' + t('tAuto') + '</label></div></div>' +
-    '<div class="g"><h2>' + t('pyFix') + '</h2><div id="pyTab"></div></div>';
+      '<label><input type="checkbox" id="autoT"> ' + t('tAuto') + '</label></div></div></div>';
   $('#wordsIn').value = S.text || '';
-  $('#capSel').innerHTML = [0, 1, 2, 3, 5, 8, 10, 15, 20].map((n) => '<option value="' + n + '">' + (n ? n : t('capAll')) + '</option>').join('');
+  $('#capSel').innerHTML = [0, 1, 2, 3, 5, 8, 10, 15, 20].map((n) => '<option value="' + n + '">' + (n ? n + t('enNUnit') : t('capAll')) + '</option>').join('');
   $('#enN').innerHTML = [1, 2, 3, 4, 5, 6, 8, 10].map((n) => '<option value="' + n + '">' + n + '</option>').join('');
   $('#enN').value = S.enN; $('#enGap').value = S.enGap; $('#enMin').value = S.enMin; $('#enRamp').checked = !!S.enRamp;
   $('#teamN').innerHTML = [0, 2, 3, 4, 5, 6].map((n) => '<option value="' + n + '">' + (n ? n + t('teamN') : t('teamOff')) + '</option>').join('');
   $('#teamN').value = S.teamN; $('#teamAuto').checked = !!S.teamAuto; $('#dedupeChk').checked = !!S.dedupe; fillTeamNames();
   $('#capSel').value = D.set.cap; $('#muteChk').checked = !S.mute; $('#autoT').checked = !!S.autoTimer; $('#custSec').value = S.timerCustom;
-  fillListSel();
+  fillListSel(); showTab();
   /* 打開網頁時，把選中清單的字詞帶回字詞框 */
   const cur = S.lists.find((x) => x.id === S.cur);
   $('#wordsIn').value = cur ? cur.text : (S.text || '');
+}
+function showTab() {
+  $$('#panel .ppage').forEach((el) => el.classList.toggle('hide', el.dataset.tab !== panelTab));
+  $$('#panel [data-a=ptab]').forEach((el) => el.classList.toggle('on', el.dataset.v === panelTab));
 }
 function fillTeamNames() {
   const w = $('#teamNames'); if (!w) return;
@@ -987,7 +988,7 @@ async function saveReviewImage() {
   const blob = await reviewBlob(); if (!blob) return;
   const d = new Date(), name = 'repaso-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.png';
   const file = new File([blob], name, { type: 'image/png' });
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: t('imgTitle') }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: t('imgTitle') }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
@@ -1102,6 +1103,7 @@ document.addEventListener('click', async (e) => {
     case 'openroom': openRoom(); break;
     case 'endroom': endRoom(); break;
     case 'copylink': { const url = el.dataset.url; try { await navigator.clipboard.writeText(url); } catch (err) { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) {} ta.remove(); } toast(t('copied')); break; }
+    case 'ptab': panelTab = v; showTab(); $('#panel').scrollTop = 0; break;
     case 'panel': panelOpen = !panelOpen; renderBar(); renderPanelDyn(); break;
     case 'script': S.script = v; D.set.script = v; saveS(); push(['set']); renderAll(); break;
     case 'en': S.enMode = v; applyEn(); break;
@@ -1109,7 +1111,6 @@ document.addEventListener('click', async (e) => {
     case 'mode': setMode(v); break;
     case 'start': startRound(); break;
     case 'endround': endRound('manual'); break;
-    case 'undo': undoPop(); break;
     case 'freeze': D.mt = { base: effT(), at: now(), sp: D.mt.sp, run: !D.mt.run }; push(['mt']); updateCtl(); break;
     case 'apply': applyText(); break;
     case 'delword': { D.words = D.words.filter((w) => w.id !== el.dataset.id); D.rd.order = D.rd.order.filter((id) => id !== el.dataset.id); push(['words', 'rd']); renderAll(); break; }
