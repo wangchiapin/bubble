@@ -6,5 +6,7 @@
 - 學生：開連結（或在登入頁下方輸入 4 位房號），不用登入
 - 模式：學生念・老師戳；老師念・學生戳；配對（`你好=hola`）
 - 計時：整輪倒數（預設或自訂秒數）、碼表；時間到自動結束並產生複習清單
-- 後端：Firebase memorma-24dab，集合 `bubble_rooms`（規則在 game-kit 私有 repo）
-- 測試：`python3 tests/test_bubbles.py`（Playwright，135 項）
+- 後端：Firebase subscription-48d3c，集合 `bubble_rooms`、`bubble_users/{uid}/data/lists`（規則在 game-kit 私有 repo）
+- 方案：任何 Google 帳號都能登入當老師。訂閱（或試用、管理員）才能儲存字詞清單、分隊計分；免費版不存任何字詞（雲端和瀏覽器都不存）
+- 測試：`?local=1&free=1` 模擬免費老師
+- 測試：`python3 tests/test_bubbles.py`（Playwright，141 項）
