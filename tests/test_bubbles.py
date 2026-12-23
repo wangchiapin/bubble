@@ -501,6 +501,7 @@ with sync_playwright() as pw:
     apply_words(f, '貓 狗')
     if f.is_hidden('#panel'): f.click('[data-a=panel]')
     tab(f, 'words')
+    check('免費：右上角顯示帳號和方案', f.inner_text('#bar .who') == 'teacher@local（免費版）', f.inner_text('#bar .who'))
     check('免費：清單上鎖', f.locator('#listSel').count() == 0 and f.locator('[data-a=listsave]').count() == 0 and '儲存字詞清單是訂閱功能' in f.inner_text('#panel'))
     tab(f, 'game')
     check('免費：分隊上鎖', f.locator('#teamN').count() == 0 and '分隊計分是訂閱功能' in f.inner_text('#panel'))
@@ -515,6 +516,10 @@ with sync_playwright() as pw:
     f.reload(); teacher_login(f)
     check('免費：重開後新增字詞清空', '新增字詞 (0)' in f.inner_text('#lists') and f.evaluate('window.__bb.S.text') == '')
     fc.close()
+    wc = br.new_context(viewport={'width': 1536, 'height': 790}); route(wc)
+    w = wc.new_page(); w.goto(BASE + '?local=1'); teacher_login(w)
+    check('訂閱：右上角顯示帳號和到期日', w.inner_text('#bar .who') == 'teacher@local（月訂閱・到 2030-01-31）', w.inner_text('#bar .who'))
+    wc.close()
     # 單機（不開連線）能玩
     check('整體無 JS 錯誤(全部)', not errs, errs)
     br.close()

@@ -123,6 +123,7 @@ input[type=text],input[type=number],select{border:1.5px solid var(--line);border
 .lists.three{grid-template-columns:1fr 1fr 1fr}
 @media(max-width:620px){.lists,.lists.three{grid-template-columns:1fr}}
 .lst.add h3{color:var(--ink)}
+.who{color:var(--mute);font-size:max(12px,.85em);white-space:nowrap}
 .lock{color:var(--mute);font-size:.95em}.lock a{color:var(--ink);font-weight:700}
 .wc .x{border:0;background:none;cursor:pointer;color:var(--mute);font:inherit;padding:0 0 0 6px}
 .keep{border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px}
@@ -200,7 +201,19 @@ function loadS() {
 }
 let S = loadS();
 let plan = 'unknown';            // 'unknown' 還沒確認 | 'pro' 訂閱中 | 'free' 免費 | 'error' 讀不到
-let uid = null, isAdminUser = false;
+let uid = null, isAdminUser = false, userEmail = '', planData = null;
+function whoText() {                      // 右上角的登入資訊（寫法和練習單產生器一樣）
+  let label;
+  if (isAdminUser) label = t('pAdmin');
+  else if (plan === 'error') label = t('pUnknown');
+  else {
+    const d = planData && planData.until ? new Date(planData.until) : null;
+    const ds = d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : '';
+    if (isPro()) label = t({ month: 'pMonth', year: 'pYear', trial: 'pTrial' }[planData && planData.plan] || 'pSub') + (ds ? '・' + t('pTo') + ' ' + ds : '');
+    else label = ds && planData.until <= Date.now() ? t('pExpired') + '（' + ds + '）' : t('pFree');
+  }
+  return userEmail + '（' + label + '）';
+}
 const isPro = () => plan === 'pro';
 function saveS() {
   const o = plan === 'free' ? Object.assign({}, S, { lists: [], cur: '', text: '', added: [], owner: '' }) : S;
@@ -247,6 +260,8 @@ const T = {
   keepAsk: ['把新增的字詞存起來？', '把新增的字词存起来？'], keepNew: ['＋ 新增清單', '＋ 新增清单'], keepAll: ['包含本輪全部的字詞', '包含本轮全部的字词'], keepBtn: ['存進清單', '存进清单'], needName: ['請輸入清單名稱', '请输入清单名称'],
   lockList: ['儲存字詞清單是訂閱功能。', '储存字词清单是订阅功能。'], lockTeam: ['分隊計分是訂閱功能。', '分队计分是订阅功能。'], lockKeep: ['把新增字詞存起來是訂閱功能。', '把新增字词存起来是订阅功能。'],
   subMore: ['了解訂閱', '了解订阅'], planFail: ['無法確認訂閱狀態，請重新整理頁面', '无法确认订阅状态，请重新整理页面'],
+  pAdmin: ['管理員', '管理员'], pMonth: ['月訂閱', '月订阅'], pYear: ['年訂閱', '年订阅'], pTrial: ['試用', '试用'], pSub: ['訂閱', '订阅'], pTo: ['到', '到'],
+  pExpired: ['訂閱已到期', '订阅已到期'], pFree: ['免費版', '免费版'], pUnknown: ['無法確認訂閱', '无法确认订阅'],
   applied: ['已套用', '已套用'], added: ['已加入', '已加入'], modeStudent1: ['請唸出泡泡裡的字詞', '请念出泡泡里的字词'],
 };
 let uiSC = () => S.script === 'sc';
@@ -550,21 +565,24 @@ function sndEnd() { window.__sounds.end++; tone(660, 660, 0.15, 0.18); setTimeou
 
 /* ================= 老師登入（Google）與雲端清單 ================= */
 async function ownerCheck() {             // 有沒有用 Google 登入；有的話順便確認方案
-  ownerCheck.err = ''; plan = 'unknown';
+  ownerCheck.err = ''; plan = 'unknown'; userEmail = ''; planData = null;
   if (LOCAL) {
     if (localStorage.getItem('bb_local_login') !== '1') return false;
     uid = 'local'; isAdminUser = false; plan = /[?&]free=1/.test(location.search) ? 'free' : 'pro';
+    userEmail = 'teacher@local'; planData = plan === 'pro' ? { plan: 'month', until: +new Date(2030, 0, 31) } : null;
     return true;
   }
   try {
     const b = await withTimeout(fbBase());
     const u = b.auth.currentUser; if (!u || u.isAnonymous) return false;
-    uid = u.uid; isAdminUser = u.email === ADMIN_EMAIL && u.emailVerified;
+    uid = u.uid; userEmail = u.email || ''; isAdminUser = u.email === ADMIN_EMAIL && u.emailVerified;
   } catch (e) { ownerCheck.err = e.code || e.message || ''; return false; }
   if (isAdminUser) { plan = 'pro'; return true; }
   try {
     const p = await withTimeout(FireSync.getPlan()), x = p && p.expiresAt;
-    plan = p && ['month', 'year', 'trial', 'pro'].includes(p.plan) && x && (x.toMillis ? x.toMillis() : +new Date(x)) > Date.now() ? 'pro' : 'free';
+    const until = x ? (x.toMillis ? x.toMillis() : +new Date(x)) : 0;
+    planData = p ? { plan: p.plan, until } : null;
+    plan = p && ['month', 'year', 'trial', 'pro'].includes(p.plan) && until > Date.now() ? 'pro' : 'free';
   } catch (e) { plan = 'error'; toast(t('planFail'), 6000); }
   return true;
 }
@@ -900,7 +918,7 @@ function renderBar() {
   } else r = (roomBusy ? '<span class="note">' + t('creating') + '</span>' : '') + '<button class="btn" data-a="openroom"' + (roomBusy ? ' disabled' : '') + '>' + t('openRoom') + '</button>';
   el.innerHTML = '<span class="brand">' + t('title') + '</span>' + r + '<button class="chip' + (panelOpen ? ' on' : '') + '" data-a="panel">' + t('settings') + '</button>' +
     '<span class="seg">' + [['tc', t('tc')], ['sc', t('sc')]].map(([v, l]) => '<button class="chip' + (S.script === v ? ' on' : '') + '" data-a="script" data-v="' + v + '">' + l + '</button>').join('') + '</span>' +
-    '<button class="chip" data-a="logout">' + t('logout') + '</button>';
+    '<span class="who">' + esc(whoText()) + '</span><button class="chip" data-a="logout">' + t('logout') + '</button>';
 }
 function updateCtl() {
   if (role !== 'teacher') return;

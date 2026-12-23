@@ -9,4 +9,4 @@
 - 後端：Firebase subscription-48d3c，集合 `bubble_rooms`、`bubble_users/{uid}/data/lists`（規則在 game-kit 私有 repo）
 - 方案：任何 Google 帳號都能登入當老師。訂閱（或試用、管理員）才能儲存字詞清單、分隊計分；免費版不存任何字詞（雲端和瀏覽器都不存）
 - 測試：`?local=1&free=1` 模擬免費老師
-- 測試：`python3 tests/test_bubbles.py`（Playwright，141 項）
+- 測試：`python3 tests/test_bubbles.py`（Playwright，143 項）
