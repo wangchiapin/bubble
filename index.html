@@ -687,6 +687,7 @@ function startRound(ids) {
   let pool = ids && ids.length ? D.words.filter((w) => ids.includes(w.id)) : D.words.slice();
   if (mode === 'match') pool = pool.filter((w) => w.tr && w.tr.length);
   if (!pool.length) { toast(D.words.length ? (mode === 'match' ? t('needPair') : t('needWords')) : t('needWords')); return; }
+  window.TOOLUSE && TOOLUSE.use();
   const t0 = effT();
   pool.forEach((w) => { w.m = mkMotion(t0); });
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
@@ -1327,5 +1328,7 @@ if (!LOCAL) fbBase().catch(() => {});      // 先載入登入需要的東西，�
 requestAnimationFrame(frame);
 { const m = location.search.match(/[?&]room=(\d{4})/); if (m) joinRoom(m[1]); else goStart(); }
 </script>
+<script>/* 使用次數紀錄（只在正式網站載入） */
+if (location.hostname === 'wangchiapin.github.io') { const s = document.createElement('script'); s.src = '/profesor/js/usage.js'; s.dataset.tool = 'bubble'; document.body.appendChild(s); }</script>
 </body>
 </html>
