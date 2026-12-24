@@ -10,3 +10,8 @@
 - 方案：任何 Google 帳號都能登入當老師。訂閱（或試用、管理員）才能儲存字詞清單、分隊計分；免費版不存任何字詞（雲端和瀏覽器都不存）
 - 測試：`?local=1&free=1` 模擬免費老師
 - 測試：`python3 tests/test_bubbles.py`（Playwright，143 項）
+
+## 使用次數紀錄
+- 正式網站會載入 `profesor` repo 的 `js/usage.js`，記「開啟」和「使用」次數，在老師管理中心「管理後台 → 使用次數」看。
+- 算一次「使用」的動作：開始一輪。學生用房間連結進來的不算。
+- 工具代號：`bubble`（寫進 memorma-24dab 的 `visits`／`plays`，`game` 是 `tool_代號`）。
